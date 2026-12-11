@@ -1,364 +1,385 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Image,
-  ScrollView,
-} from 'react-native';
-import { router } from 'expo-router';
-import { colors } from '../../constants/styles';
-import { useAuthStore } from '../../store/authStore';
-import { useEffect, useState } from 'react';
-import { API_URL } from '../../constants/api';
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-export default function SettingsScreen() {
-  const user = useAuthStore((state) => state.user);
-  const token = useAuthStore((state) => state.token);
-  const [passwordChangedAt, setPasswordChangedAt] =
-  useState<string | null>(null);
+import { colors } from '../constants/styles';
 
-  const fetchAccountDetails = async () => {
-    try {
-        const response = await fetch(`${API_URL}/auth/me`, {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-        });
+type FeatureProps = {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  description: string;
+};
 
-        const data = await response.json();
-
-        if (!response.ok) {
-        throw new Error(
-            data.message || 'Failed to load account details'
-        );
-        }
-
-        setPasswordChangedAt(data.password_changed_at);
-    } catch (error) {
-        console.log('Account details error:', error);
-    }
-    };
-
-
-    useEffect(() => {
-    if (token) {
-        fetchAccountDetails();
-    }
-    }, [token]);
-
-    const formattedPasswordDate = passwordChangedAt
-    ? new Date(passwordChangedAt).toLocaleDateString('en-GB')
-    : 'Never';
-
+function Feature({
+  icon,
+  title,
+  description,
+}: FeatureProps) {
   return (
-    <View style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <Text style={styles.pageTitle}>Settings</Text>
-          <Text style={styles.pageSubtitle}>
-            Manage your account and app preferences
-          </Text>
-        </View>
+    <View style={styles.featureRow}>
+      <View style={styles.featureIcon}>
+        <Ionicons
+          name={icon}
+          size={20}
+          color={colors.orange}
+        />
+      </View>
 
-        <View style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {user?.username?.charAt(0).toUpperCase() || '?'}
-            </Text>
-          </View>
+      <View style={styles.featureContent}>
+        <Text style={styles.featureTitle}>
+          {title}
+        </Text>
 
-          <View style={styles.profileInfo}>
-            <Text style={styles.username}>
-              {user?.username || 'User'}
-            </Text>
-
-            <Text style={styles.email}>
-              {user?.email || ''}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>Account</Text>
-        <Pressable
-          style={({ pressed }) => [
-            styles.settingCard,
-            pressed && styles.settingCardPressed,
-          ]}
-          onPress={() =>
-            router.push('/settings/change-username')
-          }
-        >
-          <View style={styles.settingIcon}>
-            <Text style={styles.settingIconText}>👤</Text>
-          </View>
-
-          <View style={styles.settingContent}>
-            <Text style={styles.settingTitle}>
-              Change username
-            </Text>
-
-            <Text style={styles.settingDescription}>
-              Current username: {user?.username}
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
-            styles.settingCard,
-            pressed && styles.settingCardPressed,
-          ]}
-          onPress={() =>
-            router.push('/settings/change-password')
-          }
-        >
-          <View style={styles.settingIcon}>
-            <Text style={styles.settingIconText}>🔒</Text>
-          </View>
-
-          <View style={styles.settingContent}>
-            <Text style={styles.settingTitle}>
-              Change password
-            </Text>
-
-            <Text style={styles.settingDescription}>
-              Last changed: {formattedPasswordDate}
-            </Text>
-          </View>
-        </Pressable>
-
-        <Text style={styles.sectionTitle}>App</Text>
-        <Pressable
-          style={({ pressed }) => [
-            styles.settingCard,
-            pressed && styles.settingCardPressed,
-          ]}
-          onPress={() => router.push('/about')}
-        >
-          <View style={styles.settingIcon}>
-            <Image
-              source={require('../../assets/images/cavydiet-icon.png')}
-              style={styles.settingLogo}
-              resizeMode="cover"
-            />
-          </View>
-
-          <View style={styles.settingContent}>
-            <Text style={styles.settingTitle}>
-              About CavyDiet
-            </Text>
-
-            <Text style={styles.settingDescription}>
-              Version 1.0.0
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color="#A0A8A2"
-          />
-        </Pressable>
-
-        <Text style={styles.sectionTitle}>Danger zone</Text>
-        <Pressable
-          style={({ pressed }) => [
-            styles.settingCard,
-            styles.deleteAccountCard,
-            pressed && styles.settingCardPressed,
-          ]}
-          onPress={() => router.push('/settings/delete-account')}
-          accessibilityRole="button"
-        >
-          <View style={[styles.settingIcon, styles.deleteAccountIcon]}>
-            <Ionicons
-              name="trash-outline"
-              size={21}
-              color="#B42318"
-            />
-          </View>
-
-          <View style={styles.settingContent}>
-            <Text style={styles.deleteAccountTitle}>
-              Delete account
-            </Text>
-
-            <Text style={styles.settingDescription}>
-              Permanently delete your account and data
-            </Text>
-          </View>
-
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color="#B42318"
-          />
-        </Pressable>
-      </ScrollView>
+        <Text style={styles.featureDescription}>
+          {description}
+        </Text>
+      </View>
     </View>
+  );
+}
+
+export default function LandingScreen() {
+  return (
+    <ScrollView
+      contentContainerStyle={styles.container}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.hero}>
+        <Image
+          source={require('../assets/images/cavydiet-logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+
+        <Text style={styles.heroTitle}>
+          Better daily care for your piggies.
+        </Text>
+
+        <Text style={styles.tagline}>
+          Feeding, nutrition and health tracking made simple.
+        </Text>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View>
+            <Text style={styles.cardEyebrow}>
+              ALL IN ONE PLACE
+            </Text>
+
+            <Text style={styles.cardTitle}>
+              Everything they need
+            </Text>
+          </View>
+
+          <View style={styles.cardHeaderIcon}>
+            <Ionicons
+              name="heart"
+              size={18}
+              color={colors.orange}
+            />
+          </View>
+        </View>
+
+        <Text style={styles.cardText}>
+          Keep everyday care organised without jumping between notes,
+          spreadsheets and feeding charts.
+        </Text>
+
+        <View style={styles.features}>
+          <Feature
+            icon="leaf-outline"
+            title="Daily nutrition"
+            description="Track meals and nutritional balance."
+          />
+
+          <View style={styles.featureDivider} />
+
+          <Feature
+            icon="paw-outline"
+            title="Your whole herd"
+            description="Keep every piggy organised in one place."
+          />
+
+          <View style={styles.featureDivider} />
+
+          <Feature
+            icon="heart-outline"
+            title="Health tracking"
+            description="Follow weight and health history over time."
+          />
+        </View>
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.button,
+          pressed && styles.buttonPressed,
+        ]}
+        onPress={() => router.push('/login')}
+      >
+        <Ionicons
+          name="log-in-outline"
+          size={20}
+          color="#FFFFFF"
+        />
+
+        <Text style={styles.buttonText}>
+          Log in
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.buttonPressed,
+        ]}
+        onPress={() => router.push('/register')}
+      >
+        <Ionicons
+          name="person-add-outline"
+          size={20}
+          color="#4E5B53"
+        />
+
+        <Text style={styles.secondaryButtonText}>
+          Create account
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.aboutButton,
+          pressed && styles.aboutButtonPressed,
+        ]}
+        onPress={() => router.push('/about')}
+      >
+        <Text style={styles.aboutButtonText}>
+          Learn more about CavyDiet
+        </Text>
+
+        <Ionicons
+          name="chevron-forward"
+          size={14}
+          color={colors.orange}
+        />
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.background,
     paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: 12,
+    paddingBottom: 32,
   },
 
-  content: {
-    paddingBottom: 24,
+  hero: {
+    alignItems: 'center',
+    marginBottom: 20,
   },
 
-  header: {
-    marginBottom: 24,
+  logo: {
+    width: 130,
+    height: 130,
+    marginBottom: 6,
   },
 
-  pageTitle: {
+  heroTitle: {
     color: colors.textDark,
-    fontSize: 30,
+    fontSize: 25,
+    lineHeight: 31,
     fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: -0.4,
+    maxWidth: 320,
   },
 
-  pageSubtitle: {
+  tagline: {
     color: colors.textDark,
-    fontSize: 15,
-    marginTop: 6,
-    opacity: 0.7,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 7,
+    opacity: 0.6,
+    maxWidth: 300,
   },
 
-  profileCard: {
+  card: {
     backgroundColor: colors.white,
     borderRadius: 22,
     padding: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 28,
-    elevation: 3,
+
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
-  avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.orange,
+  cardHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
 
-  avatarText: {
-    color: colors.white,
-    fontSize: 24,
+  cardEyebrow: {
+    color: colors.orange,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    marginBottom: 3,
+  },
+
+  cardTitle: {
+    color: colors.textDark,
+    fontSize: 19,
     fontWeight: '800',
   },
 
-  profileInfo: {
-    marginLeft: 14,
-    flex: 1,
-  },
-
-  username: {
-    color: colors.textDark,
-    fontSize: 19,
-    fontWeight: '700',
-  },
-
-  email: {
-    color: colors.textDark,
-    fontSize: 14,
-    marginTop: 4,
-    opacity: 0.65,
-  },
-
-  sectionTitle: {
-    color: colors.textDark,
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-
-  settingCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 22,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
-  },
-
-  settingCardPressed: {
-    opacity: 0.75,
-  },
-
-  deleteAccountCard: {
-    borderWidth: 1,
-    borderColor: '#F2C6C3',
-  },
-
-  deleteAccountIcon: {
-    backgroundColor: '#FDECEC',
-  },
-
-  settingIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.background,
+  cardHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(244, 124, 60, 0.10)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  settingIconText: {
-    fontSize: 22,
-  },
-
-  settingContent: {
-    flex: 1,
-    marginLeft: 14,
-  },
-
-  settingTitle: {
-    color: colors.textDark,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-
-  settingDescription: {
+  cardText: {
     color: colors.textDark,
     fontSize: 13,
-    marginTop: 3,
-    opacity: 0.6,
+    lineHeight: 19,
+    opacity: 0.62,
+    marginTop: 10,
   },
 
-  deleteAccountTitle: {
-    color: '#B42318',
+  features: {
+    marginTop: 14,
+  },
+
+  featureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+
+  featureIcon: {
+    width: 39,
+    height: 39,
+    borderRadius: 13,
+    backgroundColor: 'rgba(244, 124, 60, 0.09)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+
+  featureContent: {
+    flex: 1,
+  },
+
+  featureTitle: {
+    color: colors.textDark,
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+
+  featureDescription: {
+    color: colors.textDark,
+    fontSize: 12,
+    lineHeight: 17,
+    opacity: 0.57,
+  },
+
+  featureDivider: {
+    height: 1,
+    marginLeft: 51,
+    backgroundColor: 'rgba(51, 51, 51, 0.06)',
+  },
+
+  // Log in button — unchanged
+  button: {
+    marginTop: 25,
+    minHeight: 56,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 9,
+    borderRadius: 17,
+    backgroundColor: colors.orange,
+    shadowColor: colors.orange,
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 3,
+    marginBottom: 12,
+  },
+
+  buttonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.99 }],
+  },
+
+  buttonText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+
+  // Create account button — unchanged
+  secondaryButton: {
+    marginTop: 5,
+    minHeight: 56,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 9,
+
+    backgroundColor: '#F6F8F6',
+    borderWidth: 1,
+    borderColor: '#E4E9E5',
+    borderRadius: 15,
+  },
+
+  secondaryButtonText: {
+    color: '#4E5B53',
     fontSize: 16,
     fontWeight: '700',
   },
 
-  settingLogo: {
-    width: "60%",
-    height: "60%",
+  aboutButton: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+  },
+
+  aboutButtonPressed: {
+    opacity: 0.5,
+  },
+
+  aboutButtonText: {
+    color: colors.orange,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

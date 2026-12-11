@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Pressable,
   Image,
+  ScrollView,
 } from 'react-native';
 import { router } from 'expo-router';
 import { colors } from '../../constants/styles';
@@ -53,116 +54,152 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.pageTitle}>Settings</Text>
-        <Text style={styles.pageSubtitle}>
-          Manage your account and app preferences
-        </Text>
-      </View>
-
-      <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {user?.username?.charAt(0).toUpperCase() || '?'}
-          </Text>
-        </View>
-
-        <View style={styles.profileInfo}>
-          <Text style={styles.username}>
-            {user?.username || 'User'}
-          </Text>
-
-          <Text style={styles.email}>
-            {user?.email || ''}
-          </Text>
-        </View>
-      </View>
-
-      <Text style={styles.sectionTitle}>Account</Text>
-      <Pressable
-        style={({ pressed }) => [
-          styles.settingCard,
-          pressed && styles.settingCardPressed,
-        ]}
-        onPress={() =>
-          router.push('/settings/change-username')
-        }
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.settingIcon}>
-          <Text style={styles.settingIconText}>👤</Text>
-        </View>
-
-        <View style={styles.settingContent}>
-          <Text style={styles.settingTitle}>
-            Change username
-          </Text>
-
-          <Text style={styles.settingDescription}>
-            Current username: {user?.username}
+        <View style={styles.header}>
+          <Text style={styles.pageTitle}>Settings</Text>
+          <Text style={styles.pageSubtitle}>
+            Manage your account and app preferences
           </Text>
         </View>
-      </Pressable>
-      <Pressable
-        style={({ pressed }) => [
-          styles.settingCard,
-          pressed && styles.settingCardPressed,
-        ]}
-        onPress={() =>
-          router.push('/settings/change-password')
-        }
-      >
-        <View style={styles.settingIcon}>
-          <Text style={styles.settingIconText}>🔒</Text>
-        </View>
 
-        <View style={styles.settingContent}>
-          <Text style={styles.settingTitle}>
-            Change password
-          </Text>
-
-          <Text style={styles.settingDescription}>
-            Last changed: {formattedPasswordDate}
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {user?.username?.charAt(0).toUpperCase() || '?'}
             </Text>
+          </View>
+
+          <View style={styles.profileInfo}>
+            <Text style={styles.username}>
+              {user?.username || 'User'}
+            </Text>
+
+            <Text style={styles.email}>
+              {user?.email || ''}
+            </Text>
+          </View>
         </View>
-      </Pressable>
 
-      <Text style={styles.sectionTitle}>App</Text>
-
+        <Text style={styles.sectionTitle}>Account</Text>
         <Pressable
-        style={({ pressed }) => [
+          style={({ pressed }) => [
             styles.settingCard,
             pressed && styles.settingCardPressed,
-        ]}
-        onPress={() => router.push('/about')}
+          ]}
+          onPress={() =>
+            router.push('/settings/change-username')
+          }
         >
-       <View style={styles.settingIcon}>
-          <Image
-            source={require("../../assets/images/cavydiet-icon.png")}
-            style={styles.settingLogo}
-            resizeMode="cover"
-          />
-        </View>
+          <View style={styles.settingIcon}>
+            <Text style={styles.settingIconText}>👤</Text>
+          </View>
 
-        <View style={styles.settingContent}>
+          <View style={styles.settingContent}>
             <Text style={styles.settingTitle}>
-            About CavyDiet
+              Change username
             </Text>
 
             <Text style={styles.settingDescription}>
-            Version 1.0.0
+              Current username: {user?.username}
             </Text>
-        </View>
+          </View>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingCard,
+            pressed && styles.settingCardPressed,
+          ]}
+          onPress={() =>
+            router.push('/settings/change-password')
+          }
+        >
+          <View style={styles.settingIcon}>
+            <Text style={styles.settingIconText}>🔒</Text>
+          </View>
 
-        <Ionicons
+          <View style={styles.settingContent}>
+            <Text style={styles.settingTitle}>
+              Change password
+            </Text>
+
+            <Text style={styles.settingDescription}>
+              Last changed: {formattedPasswordDate}
+            </Text>
+          </View>
+        </Pressable>
+
+        <Text style={styles.sectionTitle}>App</Text>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingCard,
+            pressed && styles.settingCardPressed,
+          ]}
+          onPress={() => router.push('/about')}
+        >
+          <View style={styles.settingIcon}>
+            <Image
+              source={require('../../assets/images/cavydiet-icon.png')}
+              style={styles.settingLogo}
+              resizeMode="cover"
+            />
+          </View>
+
+          <View style={styles.settingContent}>
+            <Text style={styles.settingTitle}>
+              About CavyDiet
+            </Text>
+
+            <Text style={styles.settingDescription}>
+              Version 1.0.0
+            </Text>
+          </View>
+
+          <Ionicons
             name="chevron-forward"
             size={20}
             color="#A0A8A2"
-        />
+          />
         </Pressable>
-                
-      </View>
-    
-    
+
+        <Text style={styles.sectionTitle}>Danger zone</Text>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingCard,
+            styles.deleteAccountCard,
+            pressed && styles.settingCardPressed,
+          ]}
+          onPress={() => router.push('/settings/delete-account')}
+          accessibilityRole="button"
+        >
+          <View style={[styles.settingIcon, styles.deleteAccountIcon]}>
+            <Ionicons
+              name="trash-outline"
+              size={21}
+              color="#B42318"
+            />
+          </View>
+
+          <View style={styles.settingContent}>
+            <Text style={styles.deleteAccountTitle}>
+              Delete account
+            </Text>
+
+            <Text style={styles.settingDescription}>
+              Permanently delete your account and data
+            </Text>
+          </View>
+
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color="#B42318"
+          />
+        </Pressable>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -172,6 +209,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     paddingHorizontal: 20,
     paddingTop: 28,
+  },
+
+  content: {
+    paddingBottom: 24,
   },
 
   header: {
@@ -270,6 +311,15 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
 
+  deleteAccountCard: {
+    borderWidth: 1,
+    borderColor: '#F2C6C3',
+  },
+
+  deleteAccountIcon: {
+    backgroundColor: '#FDECEC',
+  },
+
   settingIcon: {
     width: 44,
     height: 44,
@@ -299,6 +349,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 3,
     opacity: 0.6,
+  },
+
+  deleteAccountTitle: {
+    color: '#B42318',
+    fontSize: 16,
+    fontWeight: '700',
   },
 
   settingLogo: {
