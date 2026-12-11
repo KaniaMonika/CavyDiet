@@ -296,7 +296,7 @@ export default function HomeScreen() {
 
         <View style={styles.tipContent}>
           <Text style={styles.tipTitle}>
-            Today's Tip #{randomTipIndex + 1}
+            Today&apos;s Tip #{randomTipIndex + 1}
           </Text>
 
           <Text style={styles.tipText}>

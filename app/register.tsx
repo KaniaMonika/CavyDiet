@@ -18,6 +18,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleRegister = async () => {
 
@@ -53,6 +54,8 @@ export default function RegisterScreen() {
       return;
     }
 
+    setIsSubmitting(true);
+
     try {
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
@@ -73,10 +76,17 @@ export default function RegisterScreen() {
         return;
       }
 
-      alert('Account created successfully');
-      router.push('/');
+      router.push({
+        pathname: '/verify-email',
+        params: {
+          email: email.trim().toLowerCase(),
+          emailSent: data.emailSent ? '1' : '0',
+        },
+      });
     } catch (error) {
       alert('Cannot connect to server');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -180,6 +190,7 @@ export default function RegisterScreen() {
               pressed && styles.buttonPressed,
             ]}
             onPress={handleRegister}
+            disabled={isSubmitting}
           >
             <Ionicons
               name="person-add-outline"
@@ -188,7 +199,7 @@ export default function RegisterScreen() {
             />
 
             <Text style={styles.buttonText}>
-              Create Account
+              {isSubmitting ? 'Creating account...' : 'Create Account'}
             </Text>
           </Pressable>
 

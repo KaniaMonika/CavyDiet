@@ -19,6 +19,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="register" options={{ headerShown: false }} />
+        <Stack.Screen name="verify-email" options={{ headerShown: false }} />
         <Stack.Screen name="herd-setup" options={{ headerShown: false }} />
         <Stack.Screen name="piggy-setup" options={{ headerShown: false }} />
         <Stack.Screen name="home" options={{ headerShown: false }} />
@@ -36,6 +37,7 @@ export default function RootLayout() {
         <Stack.Screen name="settings/index" options={{ headerShown: false }} />
         <Stack.Screen name="settings/change-username" options={{ headerShown: false }} />
         <Stack.Screen name="settings/change-password" options={{ headerShown: false }} />
+        <Stack.Screen name="settings/delete-account" options={{ headerShown: false }} />
         <Stack.Screen name="about/index" options={{ headerShown: false }} />
       </Stack>
     <AppFooter />

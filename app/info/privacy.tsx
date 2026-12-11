@@ -1,7 +1,7 @@
 import InfoPage from '../../components/InfoPage';
 
 const privacyContent = `
-Last updated: July 2026
+Last updated: December 2026
 
 1. Introduction
 
@@ -21,6 +21,7 @@ The application may also store information entered by you, including:
 
 • Herd information
 • Guinea pig names, sex, and weight
+• Health-check dates, weights, optional concerns, and optional guinea pig photos
 • Feeding dates
 • Selected foods
 • Food amounts
@@ -49,7 +50,7 @@ CavyDiet does not sell user information.
 
 6. Data Retention
 
-Account and feeding information may be retained while your account remains active.
+Account and feeding information may be retained while your account remains active. You can delete your account and associated CavyDiet data from Settings > Delete account. This removes your account, herds, guinea pigs, health history, feeding records, verification codes, and uploaded guinea pig photos from the active service.
 
 7. Data Security
 

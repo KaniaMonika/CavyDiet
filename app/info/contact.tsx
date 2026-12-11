@@ -7,7 +7,7 @@ Questions, feedback, and bug reports are welcome.
 
 Email
 
-contact@test.pl
+help@cavydiet.com
 
 When reporting a technical problem, please include:
 

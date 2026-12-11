@@ -40,6 +40,14 @@ export default function LoginScreen() {
       const data = await response.json();
 
       if (!response.ok) {
+        if (data.code === 'EMAIL_NOT_VERIFIED') {
+          router.push({
+            pathname: '/verify-email',
+            params: { email: email.trim().toLowerCase() },
+          });
+          return;
+        }
+
         alert(data.message || 'Login failed');
         return;
       }
@@ -150,7 +158,7 @@ export default function LoginScreen() {
             </Text>
           </Pressable>
             <View style={styles.authLinkContainer}>
-            <Text style={styles.authLinkText}>Don't have an account?</Text>
+            <Text style={styles.authLinkText}>Don&apos;t have an account?</Text>
 
             <Pressable onPress={() => router.push('/register')}>
               <Text style={styles.authLink}>Sign up</Text>
