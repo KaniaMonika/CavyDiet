@@ -141,6 +141,16 @@ export default function LoginScreen() {
 />
 
           <Pressable
+            style={styles.forgotPasswordButton}
+            onPress={() => router.push('/forgot-password')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.forgotPasswordText}>
+              Forgot password?
+            </Text>
+          </Pressable>
+
+          <Pressable
             style={({ pressed }) => [
               styles.button,
               pressed && styles.buttonPressed,
@@ -158,7 +168,7 @@ export default function LoginScreen() {
             </Text>
           </Pressable>
             <View style={styles.authLinkContainer}>
-            <Text style={styles.authLinkText}>Don&apos;t have an account?</Text>
+            <Text style={styles.authLinkText}>Don't have an account?</Text>
 
             <Pressable onPress={() => router.push('/register')}>
               <Text style={styles.authLink}>Sign up</Text>
@@ -196,6 +206,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
     marginTop: 4,
+    textDecorationLine: 'underline',
+  },
+  forgotPasswordButton: {
+    alignSelf: 'flex-end',
+    paddingVertical: 10,
+    paddingHorizontal: 2,
+  },
+
+  forgotPasswordText: {
+    color: colors.orange,
+    fontSize: 14,
+    fontWeight: '600',
     textDecorationLine: 'underline',
   },
   pageSubtitle: {
