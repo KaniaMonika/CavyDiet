@@ -11,6 +11,7 @@ import {
 import { colors } from '../constants/styles';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { MealSummary } from '../types/meal';
 
 const screenWidth = Dimensions.get('window').width;
 const cardWidth = screenWidth - 36;
@@ -33,12 +34,47 @@ type Recommendation = {
 interface RecommendationsCardProps {
   recommendations: Recommendation[];
   emptyMessage?: string;
+  summary: MealSummary | null;
   onAddMix: (recommendation: Recommendation) => void;
+}
+
+function getEmptyRecommendationsMessage(
+  summary: MealSummary | null,
+  emptyMessage?: string
+) {
+  if (summary?.hasHighOxalates) {
+    return 'Reduce or remove the food marked high in oxalates. Adding more food cannot clear this warning.';
+  }
+
+  const exceededTargets: string[] = [];
+
+  if (summary && summary.vitaminC > summary.vitaminCGoalMax) {
+    exceededTargets.push('vitamin C');
+  }
+
+  if (summary && summary.calcium > summary.calciumGoalMax) {
+    exceededTargets.push('calcium');
+  }
+
+  if (exceededTargets.length > 0) {
+    return `${exceededTargets.join(' and ')} already exceeds the target. Reduce or remove an existing portion, then check recommendations again.`;
+  }
+
+  if (emptyMessage) {
+    return emptyMessage;
+  }
+
+  if (summary && !summary.allGoalsInRange) {
+    return 'No added mix can improve the current balance without pushing another target out of range. Edit or remove an existing portion, then check again.';
+  }
+
+  return 'No recommendations available right now.';
 }
 
 export default function RecommendationsCard({
   recommendations,
   emptyMessage,
+  summary,
   onAddMix,
 }: RecommendationsCardProps) {
 
@@ -61,7 +97,7 @@ export default function RecommendationsCard({
     {recommendations.length === 0 ? (
       <View style={styles.emptyCard}>
         <Text style={styles.emptyText}>
-          {emptyMessage || 'No recommendations available.'}
+          {getEmptyRecommendationsMessage(summary, emptyMessage)}
         </Text>
       </View>
     ) : (

@@ -424,6 +424,7 @@ const updateMealItemAmount = async () => {
           <RecommendationsCard
             recommendations={recommendations}
             emptyMessage={recommendationMessage}
+            summary={mealSummary}
             onAddMix={handleAddRecommendation}
           />
         )}
