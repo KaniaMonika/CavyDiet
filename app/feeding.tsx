@@ -53,11 +53,13 @@ export default function FeedingScreen() {
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const [recommendations, setRecommendations] =
   useState<Recommendation[]>([]);
+  const [recommendationMessage, setRecommendationMessage] = useState('');
 
   useEffect(() => {
   setMealItems([]);
   setMealSummary(null);
   setRecommendations([]);
+  setRecommendationMessage('');
   setErrorMessage('');
 }, [currentHerdId]);
 
@@ -169,18 +171,28 @@ export default function FeedingScreen() {
 
     if (!response.ok) {
       setRecommendations([]);
+      setRecommendationMessage(
+        data.message || 'Could not load recommendations right now.'
+      );
       return;
     }
 
     if (!Array.isArray(data.recommendations)) {
       setRecommendations([]);
+      setRecommendationMessage('The recommendation response was invalid.');
       return;
     }
 
     setRecommendations(data.recommendations);
+    setRecommendationMessage(
+      typeof data.recommendationMessage === 'string'
+        ? data.recommendationMessage
+        : ''
+    );
   } catch (error) {
     console.log('Recommendations error:', error);
     setRecommendations([]);
+    setRecommendationMessage('Could not load recommendations right now.');
   }
 };
 
@@ -411,6 +423,7 @@ const updateMealItemAmount = async () => {
         ) : (
           <RecommendationsCard
             recommendations={recommendations}
+            emptyMessage={recommendationMessage}
             onAddMix={handleAddRecommendation}
           />
         )}

@@ -32,11 +32,13 @@ type Recommendation = {
 
 interface RecommendationsCardProps {
   recommendations: Recommendation[];
+  emptyMessage?: string;
   onAddMix: (recommendation: Recommendation) => void;
 }
 
 export default function RecommendationsCard({
   recommendations,
+  emptyMessage,
   onAddMix,
 }: RecommendationsCardProps) {
 
@@ -59,7 +61,7 @@ export default function RecommendationsCard({
     {recommendations.length === 0 ? (
       <View style={styles.emptyCard}>
         <Text style={styles.emptyText}>
-          No recommendations available.
+          {emptyMessage || 'No recommendations available.'}
         </Text>
       </View>
     ) : (
@@ -112,6 +114,12 @@ export default function RecommendationsCard({
                     </View>
                   ))}
                 </View>
+
+                {!item.allGoalsInRange && (
+                  <Text style={styles.recommendationHint}>
+                    This mix improves the current balance, but may not bring every target into range yet.
+                  </Text>
+                )}
 
                 <Pressable
                   style={({ pressed }) => [
@@ -178,8 +186,17 @@ const styles = StyleSheet.create({
   emptyText: {
     color: colors.textDark,
     fontSize: 15,
+    lineHeight: 21,
     fontStyle: 'italic',
     opacity: 0.7,
+  },
+
+  recommendationHint: {
+    color: colors.textDark,
+    fontSize: 13,
+    lineHeight: 19,
+    opacity: 0.7,
+    marginTop: 13,
   },
 
   cardHeader: {
