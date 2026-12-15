@@ -1,4 +1,15 @@
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { commonStyles, colors } from '../constants/styles';
 import { useAuthStore } from '../store/authStore';
 import { useHerdStore } from '../store/herdStore';
@@ -7,6 +18,7 @@ import { API_URL } from '../constants/api';
 import { router } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import PasswordInput from '../components/PasswordInput';
 
 
 
@@ -33,6 +45,9 @@ export default function Herds() {
   const [activeHerdIndex, setActiveHerdIndex] = useState(0);
   const [herds, setHerds] = useState<Herd[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
+  const [herdToDelete, setHerdToDelete] = useState<Herd | null>(null);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeletingHerd, setIsDeletingHerd] = useState(false);
   const logout = useAuthStore((state) => state.logout);
 
 
@@ -172,73 +187,106 @@ export default function Herds() {
     );
   };
 
-  const handleDeleteHerd = (herdId: number) => {
-  Alert.alert(
-    'Delete herd',
-    'Are you sure you want to delete this herd? All piggies in this herd will be permanently deleted.',
-    [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => deleteHerd(herdId),
-      },
-    ]
-  );
-};
+  const handleDeleteHerd = (herd: Herd) => {
+    setDeletePassword('');
+    setHerdToDelete(herd);
+  };
 
-const deleteHerd = async (herdId: number) => {
-  try {
-    const response = await fetch(`${API_URL}/herds/${herdId}`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      alert(data.message || 'Failed to delete herd');
+  const closeDeleteDialog = () => {
+    if (isDeletingHerd) {
       return;
     }
 
-    const updatedHerds = herds.filter((herd) => herd.id !== herdId);
+    setHerdToDelete(null);
+    setDeletePassword('');
+  };
 
-    setHerds(updatedHerds);
-
-    if (updatedHerds.length === 0) {
-      resetHerd();
-      setActiveHerdIndex(0);
-      alert('Herd deleted successfully');
+  const deleteHerd = async () => {
+    if (!herdToDelete || !token) {
       return;
     }
 
-    const nextActiveIndex =
-      activeHerdIndex >= updatedHerds.length
-        ? updatedHerds.length - 1
-        : activeHerdIndex;
+    if (!deletePassword) {
+      Alert.alert('Password required', 'Enter your current password to continue.');
+      return;
+    }
 
-    const nextActiveHerd = updatedHerds[nextActiveIndex];
+    try {
+      setIsDeletingHerd(true);
 
-    setActiveHerdIndex(nextActiveIndex);
+      const response = await fetch(`${API_URL}/herds/${herdToDelete.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword: deletePassword }),
+      });
 
-    setHerd(
-      nextActiveHerd.id,
-      nextActiveHerd.herd_size,
-      nextActiveIndex + 1
-    );
+      const data: { message?: string } = await response
+        .json()
+        .catch(() => ({}));
 
-    alert('Herd deleted successfully');
-  } catch (error) {
-    alert('Cannot connect to server');
-  }
-};
+      if (
+        response.status === 401 &&
+        data.message !== 'Current password is incorrect'
+      ) {
+        setHerdToDelete(null);
+        setDeletePassword('');
+        handleUnauthorized();
+        return;
+      }
+
+      if (!response.ok) {
+        Alert.alert(
+          data.message === 'Current password is incorrect'
+            ? 'Incorrect password'
+            : 'Unable to delete herd',
+          data.message || 'Failed to delete herd.'
+        );
+        return;
+      }
+
+      const updatedHerds = herds.filter(
+        (herd) => herd.id !== herdToDelete.id
+      );
+
+      setHerds(updatedHerds);
+      setHerdToDelete(null);
+      setDeletePassword('');
+
+      if (updatedHerds.length === 0) {
+        resetHerd();
+        setActiveHerdIndex(0);
+        Alert.alert('Herd deleted', 'The herd was deleted successfully.');
+        return;
+      }
+
+      const nextActiveIndex =
+        activeHerdIndex >= updatedHerds.length
+          ? updatedHerds.length - 1
+          : activeHerdIndex;
+
+      const nextActiveHerd = updatedHerds[nextActiveIndex];
+
+      setActiveHerdIndex(nextActiveIndex);
+
+      setHerd(
+        nextActiveHerd.id,
+        nextActiveHerd.herd_size,
+        nextActiveIndex + 1
+      );
+
+      Alert.alert('Herd deleted', 'The herd was deleted successfully.');
+    } catch {
+      Alert.alert('Unable to delete herd', 'Cannot connect to server.');
+    } finally {
+      setIsDeletingHerd(false);
+    }
+  };
 
   return (
+  <>
   <ScrollView contentContainerStyle={styles.scrollContainer}>
     <View style={styles.switcher}>
       <Pressable style={styles.arrowButton} onPress={goPrevious}>
@@ -313,7 +361,7 @@ const deleteHerd = async (herdId: number) => {
           styles.deleteButton,
           pressed && styles.buttonPressed,
         ]}
-        onPress={() => handleDeleteHerd(activeHerd.id)}
+        onPress={() => handleDeleteHerd(activeHerd)}
       >
         <View style={styles.herdButtonContent}>
         <Ionicons
@@ -329,6 +377,77 @@ const deleteHerd = async (herdId: number) => {
     </Pressable>
     </View>
   </ScrollView>
+
+  <Modal
+    visible={herdToDelete !== null}
+    transparent
+    animationType="fade"
+    onRequestClose={closeDeleteDialog}
+  >
+    <KeyboardAvoidingView
+      style={styles.modalBackdrop}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={styles.deleteDialog}>
+        <View style={styles.deleteDialogIcon}>
+          <Ionicons name="warning-outline" size={27} color="#D9534F" />
+        </View>
+
+        <Text style={styles.deleteDialogTitle}>Confirm herd deletion</Text>
+        <Text style={styles.deleteDialogText}>
+          Enter your current password to permanently delete this herd and all
+          piggies in it. This action cannot be undone.
+        </Text>
+
+        <Text style={styles.passwordLabel}>Current password</Text>
+        <PasswordInput
+          value={deletePassword}
+          onChangeText={setDeletePassword}
+          placeholder="Enter your current password"
+          placeholderTextColor="#A4ACA6"
+          autoComplete="current-password"
+          returnKeyType="done"
+          onSubmitEditing={() => void deleteHerd()}
+          editable={!isDeletingHerd}
+        />
+
+        <View style={styles.dialogButtons}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.cancelDialogButton,
+              pressed && styles.dialogButtonPressed,
+            ]}
+            onPress={closeDeleteDialog}
+            disabled={isDeletingHerd}
+            accessibilityRole="button"
+          >
+            <Text style={styles.cancelDialogButtonText}>Cancel</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.confirmDeleteButton,
+              (pressed || isDeletingHerd) && styles.dialogButtonPressed,
+              (!deletePassword || isDeletingHerd) && styles.disabledButton,
+            ]}
+            onPress={() => void deleteHerd()}
+            disabled={!deletePassword || isDeletingHerd}
+            accessibilityRole="button"
+          >
+            {isDeletingHerd ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <>
+                <Ionicons name="trash-outline" size={18} color={colors.white} />
+                <Text style={styles.confirmDeleteButtonText}>Delete herd</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  </Modal>
+  </>
 );
 }
 
@@ -570,5 +689,100 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
+  },
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(25, 32, 27, 0.55)',
+    padding: 20,
+  },
+
+  deleteDialog: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: colors.white,
+    borderRadius: 24,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: '#E4E9E5',
+  },
+
+  deleteDialogIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 17,
+    backgroundColor: '#FCEDEA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+
+  deleteDialogTitle: {
+    color: colors.textDark,
+    fontSize: 21,
+    fontWeight: '800',
+  },
+
+  deleteDialogText: {
+    color: '#68736B',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 8,
+    marginBottom: 18,
+  },
+
+  passwordLabel: {
+    color: colors.textDark,
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+
+  dialogButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 20,
+  },
+
+  cancelDialogButton: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 15,
+    backgroundColor: '#F1F4F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  cancelDialogButtonText: {
+    color: '#455148',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
+  confirmDeleteButton: {
+    flex: 1,
+    minHeight: 50,
+    flexDirection: 'row',
+    gap: 7,
+    borderRadius: 15,
+    backgroundColor: '#D9534F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  confirmDeleteButtonText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  dialogButtonPressed: {
+    opacity: 0.8,
+  },
+
+  disabledButton: {
+    opacity: 0.5,
   },
 });
