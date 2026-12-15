@@ -29,11 +29,13 @@ type MenuItem = {
 type AppMenuProps = {
   items: MenuItem[];
   user: MenuUser;
+  subtitle: string;
 };
 
 export default function AppMenu({
   items,
   user,
+  subtitle,
 }: AppMenuProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -137,7 +139,7 @@ const animatedMenuStyle = {
                     </>
                   ) : (
                     <Text style={styles.drawerSubtitle}>
-                      Better care for your piggies
+                      {subtitle}
                     </Text>
                   )}
                 </View>
