@@ -20,3 +20,26 @@ export const tips = [
   'Avoid sugary treats.',
   'A quiet environment reduces stress.',
 ];
+
+export const tipsPl = [
+  'Świeże siano powinno być zawsze dostępne.',
+  'Witamina C jest niezbędna dla świnek morskich.',
+  'Świeżą wodę należy wymieniać codziennie.',
+  'Unikaj sałaty lodowej.',
+  'Kontroluj wagę świnki morskiej co tydzień.',
+  'Siano tymotkowe powinno stanowić główną część diety.',
+  'Nowe warzywa wprowadzaj stopniowo.',
+  'Regularnie czyść poidła.',
+  'Świnki morskie czują się lepiej w towarzystwie innych świnek.',
+  'Zapewnij im kryjówki, w których mogą czuć się bezpiecznie.',
+  'Regularne kontrole zdrowia pomagają wcześnie wykryć problemy.',
+  'Usuń niezjedzone świeże jedzenie po kilku godzinach.',
+  'Przycinaj pazurki, gdy jest to potrzebne.',
+  'Stały dostęp do siana wspiera prawidłowe trawienie.',
+  'Papryka jest doskonałym źródłem witaminy C.',
+  'Zawsze zapewniaj świeżą i czystą ściółkę.',
+  'Nagłej utraty wagi nie należy ignorować.',
+  'Ruch jest ważny dla zdrowia świnek morskich.',
+  'Unikaj słodkich przysmaków.',
+  'Spokojne otoczenie zmniejsza stres.',
+];

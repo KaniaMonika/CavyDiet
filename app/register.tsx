@@ -12,6 +12,11 @@ import { useState } from 'react';
 import { API_URL } from '../constants/api';
 import { Ionicons } from '@expo/vector-icons';
 import PasswordInput from '../components/PasswordInput';
+import { useLanguageStore } from '../store/languageStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../constants/translations';
 
 export default function RegisterScreen() {
   const [username, setUsername] = useState('');
@@ -19,38 +24,40 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
 
   const handleRegister = async () => {
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!username.trim() || !email.trim() || !password) {
-      alert('Username, email and password are required');
+      alert(text.requiredRegistrationFields);
       return;
     }
 
     if (username.trim().length < 3) {
-      alert('Username must be at least 3 characters long');
+      alert(text.usernameTooShort);
       return;
     }
 
     if (!emailRegex.test(email.trim())) {
-      alert('Invalid email address');
+      alert(text.invalidEmail);
       return;
     }
 
     if (password.length < 6) {
-      alert('Password must be at least 6 characters long');
+      alert(text.passwordTooShort);
       return;
     }
 
     if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      alert('Password must contain at least one letter and one number');
+      alert(text.passwordNeedsLetterAndNumber);
       return;
     }
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match');
+      alert(text.passwordsDoNotMatch);
       return;
     }
 
@@ -72,7 +79,13 @@ export default function RegisterScreen() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.message || 'Registration failed');
+        alert(
+          localizeAuthMessage(
+            data.message,
+            language,
+            text.registrationFailed
+          )
+        );
         return;
       }
 
@@ -83,8 +96,8 @@ export default function RegisterScreen() {
           emailSent: data.emailSent ? '1' : '0',
         },
       });
-    } catch (error) {
-      alert('Cannot connect to server');
+    } catch {
+      alert(text.cannotConnect);
     } finally {
       setIsSubmitting(false);
     }
@@ -102,15 +115,15 @@ export default function RegisterScreen() {
           
 
       <View style={styles.section}>
-        <Text style={styles.pageSubtitle}>Create your account</Text>
+        <Text style={styles.pageSubtitle}>{text.registerSubtitle}</Text>
 
-          <Text style={styles.title}>Registration</Text>
+          <Text style={styles.title}>{text.registerTitle}</Text>
 
           <View style={styles.card}>
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>
-              Username
+              {text.usernameLabel}
             </Text>
 
             <View style={styles.inputContainer}>
@@ -122,7 +135,7 @@ export default function RegisterScreen() {
 
               <TextInput
                 style={styles.input}
-                placeholder="guineapiglover"
+                placeholder={text.usernamePlaceholder}
                 placeholderTextColor="#A4ACA6"
                 value={username}
                 onChangeText={setUsername}
@@ -134,7 +147,7 @@ export default function RegisterScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>
-              Email
+              {text.emailLabel}
             </Text>
 
             <View style={styles.inputContainer}>
@@ -146,7 +159,7 @@ export default function RegisterScreen() {
 
               <TextInput
                 style={styles.input}
-                placeholder="guinapig@gmail.com"
+                placeholder={text.emailPlaceholder}
                 placeholderTextColor="#A4ACA6"
                 value={email}
                 onChangeText={setEmail}
@@ -159,11 +172,11 @@ export default function RegisterScreen() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.inputLabel}>
-              Password
+              {text.passwordLabel}
             </Text>
 
            <PasswordInput
-            placeholder="Enter your password"
+            placeholder={text.passwordPlaceholder}
             placeholderTextColor="#A4ACA6"
             value={password}
             onChangeText={setPassword}
@@ -172,12 +185,12 @@ export default function RegisterScreen() {
           </View>
 
           <Text style={styles.inputLabel}>
-            Confirm password
+            {text.confirmPasswordLabel}
           </Text>
 
          <PasswordInput
             icon="checkmark-circle-outline"
-            placeholder="Confirm your password"
+            placeholder={text.confirmPasswordPlaceholder}
             placeholderTextColor="#A4ACA6"
             value={confirmPassword}
             onChangeText={setConfirmPassword}
@@ -199,15 +212,15 @@ export default function RegisterScreen() {
             />
 
             <Text style={styles.buttonText}>
-              {isSubmitting ? 'Creating account...' : 'Create Account'}
+              {isSubmitting ? text.creatingAccount : text.createAccount}
             </Text>
           </Pressable>
 
           <View style={styles.authLinkContainer}>
-            <Text style={styles.authLinkText}>Already have an account?</Text>
+            <Text style={styles.authLinkText}>{text.alreadyAccount}</Text>
 
             <Pressable onPress={() => router.push('/login')}>
-              <Text style={styles.authLink}>Sign in</Text>
+              <Text style={styles.authLink}>{text.signIn}</Text>
             </Pressable>
           </View>
         </View>

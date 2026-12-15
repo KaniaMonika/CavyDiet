@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/styles';
 import { MealItem } from '../types/meal';
 import { Ionicons } from '@expo/vector-icons';
+import { localizeFoodName } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 interface FoodListProps {
   items: MealItem[];
@@ -19,12 +21,14 @@ export default function FoodList({
   onEdit,
   onDelete,
 }: FoodListProps) {
+  const language = useLanguageStore((state) => state.language);
+
   return (
     <View style={styles.foodList}>
       {items.map((item) => (
         <View key={item.id} style={styles.foodRow}>
           <Text style={styles.foodName}>
-            {item.name}
+            {localizeFoodName(item.food_id, item.name, language)}
           </Text>
 
           <View style={styles.foodActions}>
@@ -34,7 +38,12 @@ export default function FoodList({
 
             <Pressable
               style={styles.editFoodButton}
-              onPress={() => onEdit(item)}
+              onPress={() =>
+                onEdit({
+                  ...item,
+                  name: localizeFoodName(item.food_id, item.name, language),
+                })
+              }
             >
               <Ionicons
                 name="pencil-outline"
@@ -46,7 +55,10 @@ export default function FoodList({
             <Pressable
               style={styles.deleteFoodButton}
               onPress={() =>
-                onDelete(item.id, item.name)
+                onDelete(
+                  item.id,
+                  localizeFoodName(item.food_id, item.name, language)
+                )
               }
             >
               <Ionicons

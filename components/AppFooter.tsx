@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/styles';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 type FooterLinkProps = {
   label: string;
@@ -44,6 +46,9 @@ function FooterLink({
 
 export default function AppFooter() {
   const insets = useSafeAreaInsets();
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+  const currentYear = new Date().getFullYear();
 
     return (
     <View
@@ -67,25 +72,25 @@ export default function AppFooter() {
 
         <View style={styles.links}>
           <FooterLink
-            label="Terms"
+            label={text.footerTerms}
             icon="document-text-outline"
             onPress={() => router.push('/info/terms')}
           />
 
           <FooterLink
-            label="Privacy"
+            label={text.footerPrivacy}
             icon="shield-checkmark-outline"
             onPress={() => router.push('/info/privacy')}
           />
 
           <FooterLink
-            label="Contact"
+            label={text.footerContact}
             icon="mail-outline"
             onPress={() => router.push('/info/contact')}
           />
 
           <FooterLink
-            label="Help"
+            label={text.footerHelp}
             icon="help-circle-outline"
             onPress={() => router.push('/info/help')}
           />
@@ -93,7 +98,7 @@ export default function AppFooter() {
       </View>
 
       <Text style={styles.copy}>
-        © 2026 CavyDiet · All rights reserved
+        {text.footerCopyright.replace('{year}', String(currentYear))}
       </Text>
     </View>
   );

@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 
 import { colors } from '../constants/styles';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 type FeatureProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -46,6 +48,9 @@ function Feature({
 }
 
 export default function LandingScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -59,11 +64,11 @@ export default function LandingScreen() {
         />
 
         <Text style={styles.heroTitle}>
-          Better daily care for your piggies.
+          {text.landingHeroTitle}
         </Text>
 
         <Text style={styles.tagline}>
-          Feeding, nutrition and health tracking made simple.
+          {text.landingTagline}
         </Text>
       </View>
 
@@ -71,11 +76,11 @@ export default function LandingScreen() {
         <View style={styles.cardHeader}>
           <View>
             <Text style={styles.cardEyebrow}>
-              ALL IN ONE PLACE
+              {text.landingCardEyebrow}
             </Text>
 
             <Text style={styles.cardTitle}>
-              Everything they need
+              {text.landingCardTitle}
             </Text>
           </View>
 
@@ -89,31 +94,30 @@ export default function LandingScreen() {
         </View>
 
         <Text style={styles.cardText}>
-          Keep everyday care organised without jumping between notes,
-          spreadsheets and feeding charts.
+          {text.landingCardText}
         </Text>
 
         <View style={styles.features}>
           <Feature
             icon="leaf-outline"
-            title="Daily nutrition"
-            description="Track meals and nutritional balance."
+            title={text.landingDailyNutritionTitle}
+            description={text.landingDailyNutritionDescription}
           />
 
           <View style={styles.featureDivider} />
 
           <Feature
             icon="paw-outline"
-            title="Your whole herd"
-            description="Keep every piggy organised in one place."
+            title={text.landingWholeHerdTitle}
+            description={text.landingWholeHerdDescription}
           />
 
           <View style={styles.featureDivider} />
 
           <Feature
             icon="heart-outline"
-            title="Health tracking"
-            description="Follow weight and health history over time."
+            title={text.landingHealthTrackingTitle}
+            description={text.landingHealthTrackingDescription}
           />
         </View>
       </View>
@@ -132,7 +136,7 @@ export default function LandingScreen() {
         />
 
         <Text style={styles.buttonText}>
-          Log in
+          {text.signIn}
         </Text>
       </Pressable>
 
@@ -150,7 +154,7 @@ export default function LandingScreen() {
         />
 
         <Text style={styles.secondaryButtonText}>
-          Create account
+          {text.createAccount}
         </Text>
       </Pressable>
 
@@ -162,7 +166,7 @@ export default function LandingScreen() {
         onPress={() => router.push('/about')}
       >
         <Text style={styles.aboutButtonText}>
-          Learn more about CavyDiet
+          {text.landingLearnMore}
         </Text>
 
         <Ionicons

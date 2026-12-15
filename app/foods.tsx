@@ -8,6 +8,12 @@ import { useHerdStore } from '../store/herdStore';
 import { formatDateForApi } from '../utils/date';
 import { colors, commonStyles } from '../constants/styles';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  localizeApiMessage,
+  localizeFoodName,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 interface Food {
   id: number;
@@ -29,6 +35,8 @@ export default function FoodsScreen() {
   const [amountG, setAmountG] = useState(0);
   const token = useAuthStore((state) => state.token);
   const currentHerdId = useHerdStore((state) => state.currentHerdId);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const { date } = useLocalSearchParams<{ date?: string }>();
 
   const selectedDate =
@@ -38,22 +46,22 @@ export default function FoodsScreen() {
 
   const handleSaveFood = async () => {
   if (!token) {
-    alert('Authentication failed');
+    alert(text.foodAuthenticationFailed);
     return;
   }
 
   if (!currentHerdId) {
-    alert('Please select a herd first');
+    alert(text.foodSelectHerdFirst);
     return;
   }
 
   if (!selectedFoodId) {
-    alert('Food was not found');
+    alert(text.foodNotFound);
     return;
   }
 
   if (!Number.isInteger(amountG) || amountG < 1) {
-    alert('Amount must be a whole number greater than 0');
+    alert(text.foodAmountInvalid);
     return;
   }
 
@@ -75,7 +83,7 @@ export default function FoodsScreen() {
     const data = await response.json();
 
     if (!response.ok) {
-      alert(data.message || 'Failed to add food');
+      alert(localizeApiMessage(data.message, language, text.foodAddFailed));
       return;
     }
 
@@ -86,7 +94,7 @@ export default function FoodsScreen() {
 
     router.back();
   } catch (error) {
-    alert('Cannot connect to server');
+    alert(text.connectionFailed);
   }
 };
 
@@ -97,33 +105,39 @@ export default function FoodsScreen() {
         const data = await response.json();
 
         if (!response.ok) {
-          setErrorMessage(data.message || 'Failed to fetch foods');
+          setErrorMessage(
+            localizeApiMessage(data.message, language, text.foodFetchFailed)
+          );
           return;
         }
 
         if (!Array.isArray(data)) {
-          setErrorMessage('Invalid foods response');
+          setErrorMessage(text.foodResponseInvalid);
           return;
         }
 
         setFoods(data);
       } catch (error) {
-        setErrorMessage('Cannot connect to server');
+        setErrorMessage(text.connectionFailed);
       }
     };
 
     fetchFoods();
-  }, []);
+  }, [language]);
 
-  const filteredFoods = foods.filter((food) =>
-      food.name.toLowerCase().includes(searchText.trim().toLowerCase())
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const filteredFoods = foods.filter((food) => {
+    const localizedName = localizeFoodName(food.id, food.name, language);
+    return [food.name, localizedName].some((name) =>
+      name.toLowerCase().includes(normalizedSearch)
     );
+  });
   
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <Text style={styles.pageTitle}>Choose food</Text>
+      <Text style={styles.pageTitle}>{text.chooseFoodTitle}</Text>
       <Text style={styles.pageSubtitle}>
-        Nutrition values per 100 g
+        {text.foodNutritionPer100g}
       </Text>
       <View style={[styles.inputContainer, styles.searchInputContainer]}>
       <Ionicons
@@ -134,7 +148,7 @@ export default function FoodsScreen() {
 
       <TextInput
         style={styles.input}
-        placeholder="Search food..."
+        placeholder={text.foodSearchPlaceholder}
         placeholderTextColor="#A4ACA6"
         value={searchText}
         onChangeText={setSearchText}
@@ -151,36 +165,40 @@ export default function FoodsScreen() {
             style={styles.foodCard}
             onPress={() => {
               setSelectedFoodId(food.id);
-              setSelectedFoodName(food.name);
+              setSelectedFoodName(
+                localizeFoodName(food.id, food.name, language)
+              );
               setAmountG(0);
               setIsAddModalVisible(true);
             }}
           >
-            <Text style={styles.foodName}>{food.name}</Text>
+            <Text style={styles.foodName}>
+              {localizeFoodName(food.id, food.name, language)}
+            </Text>
 
             <View style={styles.nutritionRow}>
               <Text style={styles.nutritionText}>
-                Vit C: {food.vitc} mg
+                {text.foodVitaminCLabel}: {food.vitc} mg
               </Text>
 
               <Text style={styles.nutritionText}>
-                Calcium: {food.calcium} mg
+                {text.foodCalciumLabel}: {food.calcium} mg
               </Text>
             </View>
 
             <View style={styles.nutritionRow}>
               <Text style={styles.nutritionText}>
-                Phosphorus: {food.phosphorus} mg
+                {text.foodPhosphorusLabel}: {food.phosphorus} mg
               </Text>
 
               <Text style={styles.nutritionText}>
-                Sugar: {food.sugar ?? '-'} g
+                {text.foodSugarLabel}: {food.sugar ?? '-'} g
               </Text>
             </View>
 
             {food.high_oxalates === 1 && (
               <Text style={styles.warningText}>
-                ⚠ High oxalates
+                {text.foodHighOxalatesLabel}
               </Text>
             )}
           </Pressable>

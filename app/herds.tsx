@@ -19,6 +19,11 @@ import { router } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import PasswordInput from '../components/PasswordInput';
+import {
+  localizeApiMessage,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 
 
@@ -39,6 +44,8 @@ interface Herd {
 export default function Herds() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const setHerd = useHerdStore((state) => state.setHerd);
   const resetHerd = useHerdStore((state) => state.resetHerd);
   const currentHerdId = useHerdStore((state) => state.currentHerdId)
@@ -51,11 +58,11 @@ export default function Herds() {
   const logout = useAuthStore((state) => state.logout);
 
 
-  const handleUnauthorized = () => {
+  const handleUnauthorized = useCallback(() => {
     logout();
     resetHerd();
     router.replace('/');
-  };
+  }, [logout, resetHerd]);
 
  
 
@@ -81,13 +88,15 @@ export default function Herds() {
           }
 
           if (!response.ok) {
-            setErrorMessage(data.message || 'Failed to fetch herds');
+            setErrorMessage(
+              localizeApiMessage(data.message, language, text.herdFetchFailed)
+            );
             setHerds([]);
             return;
           }
 
           if (!Array.isArray(data)) {
-            setErrorMessage('Invalid herds response');
+            setErrorMessage(text.invalidHerdsResponse);
             setHerds([]);
             return;
           }
@@ -117,18 +126,34 @@ export default function Herds() {
               1
             );
         } catch (error) {
-          setErrorMessage('Failed to fetch herds');
+          setErrorMessage(text.herdFetchFailed);
         }
       };
 
       fetchHerds();
-    }, [user, token, setHerd, resetHerd, currentHerdId])
+    }, [user, token, language, setHerd, resetHerd, currentHerdId, handleUnauthorized])
   );
+
+  const herdPiggiesCount = (count: number) => {
+    const key = language === 'pl'
+      ? count === 1
+        ? 'herdPiggiesCountOne'
+        : count % 10 >= 2 &&
+            count % 10 <= 4 &&
+            (count % 100 < 12 || count % 100 > 14)
+          ? 'herdPiggiesCountFew'
+          : 'herdPiggiesCountMany'
+      : count === 1
+        ? 'herdPiggiesCountOne'
+        : 'herdPiggiesCountMany';
+
+    return text[key].replace('{count}', String(count));
+  };
 
   if (!user || !token) {
     return (
       <View style={commonStyles.container}>
-        <Text>No user found</Text>
+        <Text>{text.noUserFound}</Text>
       </View>
     );
   }
@@ -137,17 +162,17 @@ export default function Herds() {
   return (
     <View style={commonStyles.container}>
       <View style={styles.emptyCard}>
-        <Text style={styles.emptyTitle}>No herds to display</Text>
+        <Text style={styles.emptyTitle}>{text.noHerdsTitle}</Text>
 
         <Text style={styles.emptyText}>
-          Create your first herd to start adding piggies.
+          {text.noHerdsMessage}
         </Text>
 
         <Pressable
           style={styles.emptyButton}
           onPress={() => router.push('/herd-setup')}
         >
-          <Text style={styles.emptyButtonText}>Create herd</Text>
+          <Text style={styles.emptyButtonText}>{text.createHerdButton}</Text>
         </Pressable>
       </View>
     </View>
@@ -207,7 +232,10 @@ export default function Herds() {
     }
 
     if (!deletePassword) {
-      Alert.alert('Password required', 'Enter your current password to continue.');
+      Alert.alert(
+        text.deletePasswordRequiredTitle,
+        text.deletePasswordRequiredMessage
+      );
       return;
     }
 
@@ -240,9 +268,13 @@ export default function Herds() {
       if (!response.ok) {
         Alert.alert(
           data.message === 'Current password is incorrect'
-            ? 'Incorrect password'
-            : 'Unable to delete herd',
-          data.message || 'Failed to delete herd.'
+            ? text.incorrectPasswordTitle
+            : text.herdDeleteFailedTitle,
+          localizeApiMessage(
+            data.message,
+            language,
+            text.herdDeleteFallback
+          )
         );
         return;
       }
@@ -258,7 +290,7 @@ export default function Herds() {
       if (updatedHerds.length === 0) {
         resetHerd();
         setActiveHerdIndex(0);
-        Alert.alert('Herd deleted', 'The herd was deleted successfully.');
+        Alert.alert(text.herdDeletedTitle, text.herdDeletedMessage);
         return;
       }
 
@@ -277,9 +309,9 @@ export default function Herds() {
         nextActiveIndex + 1
       );
 
-      Alert.alert('Herd deleted', 'The herd was deleted successfully.');
+      Alert.alert(text.herdDeletedTitle, text.herdDeletedMessage);
     } catch {
-      Alert.alert('Unable to delete herd', 'Cannot connect to server.');
+      Alert.alert(text.herdDeleteFailedTitle, text.connectionFailed);
     } finally {
       setIsDeletingHerd(false);
     }
@@ -293,7 +325,9 @@ export default function Herds() {
         <Text style={styles.arrowText}>‹</Text>
       </Pressable>
 
-      <Text style={styles.herdName}>Herd {activeHerdIndex + 1}</Text>
+      <Text style={styles.herdName}>
+        {text.herdNameLabel.replace('{number}', String(activeHerdIndex + 1))}
+      </Text>
 
       <Pressable style={styles.arrowButton} onPress={goNext}>
         <Text style={styles.arrowText}>›</Text>
@@ -301,10 +335,10 @@ export default function Herds() {
     </View>
 
     <View style={styles.herdCard}>
-      <Text style={styles.cardTitle}>Herd information</Text>
+      <Text style={styles.cardTitle}>{text.herdInfoTitle}</Text>
 
       <Text style={styles.cardSubtitle}>
-        {activeHerd.piggies.length} piggies in this herd
+        {herdPiggiesCount(activeHerd.piggies.length)}
       </Text>
 
       <View style={styles.divider} />
@@ -317,7 +351,12 @@ export default function Herds() {
             </Text>
 
             <Text style={styles.piggyDetails}>
-              {piggy.sex} • {piggy.weight_g} g
+              {(piggy.sex === 'boar'
+                ? text.sexBoar
+                : piggy.sex === 'sow'
+                  ? text.sexSow
+                  : text.sexUnknown)}{' '}
+              • {piggy.weight_g} g
             </Text>
           </View>
 
@@ -352,7 +391,7 @@ export default function Herds() {
         />
 
         <Text style={styles.buttonText}>
-          Manage herd
+          {text.manageHerdButton}
         </Text>
       </View>
     </Pressable>
@@ -371,7 +410,7 @@ export default function Herds() {
         />
 
         <Text style={styles.buttonText}>
-          Delete herd
+          {text.deleteHerdButton}
         </Text>
       </View>
     </Pressable>
@@ -393,17 +432,18 @@ export default function Herds() {
           <Ionicons name="warning-outline" size={27} color="#D9534F" />
         </View>
 
-        <Text style={styles.deleteDialogTitle}>Confirm herd deletion</Text>
+        <Text style={styles.deleteDialogTitle}>
+          {text.herdDeleteDialogTitle}
+        </Text>
         <Text style={styles.deleteDialogText}>
-          Enter your current password to permanently delete this herd and all
-          piggies in it. This action cannot be undone.
+          {text.herdDeleteDialogMessage}
         </Text>
 
-        <Text style={styles.passwordLabel}>Current password</Text>
+        <Text style={styles.passwordLabel}>{text.currentPasswordLabel}</Text>
         <PasswordInput
           value={deletePassword}
           onChangeText={setDeletePassword}
-          placeholder="Enter your current password"
+          placeholder={text.deleteCurrentPasswordPlaceholder}
           placeholderTextColor="#A4ACA6"
           autoComplete="current-password"
           returnKeyType="done"
@@ -421,7 +461,7 @@ export default function Herds() {
             disabled={isDeletingHerd}
             accessibilityRole="button"
           >
-            <Text style={styles.cancelDialogButtonText}>Cancel</Text>
+            <Text style={styles.cancelDialogButtonText}>{text.cancelButton}</Text>
           </Pressable>
 
           <Pressable
@@ -439,7 +479,9 @@ export default function Herds() {
             ) : (
               <>
                 <Ionicons name="trash-outline" size={18} color={colors.white} />
-                <Text style={styles.confirmDeleteButtonText}>Delete herd</Text>
+                <Text style={styles.confirmDeleteButtonText}>
+                  {text.deleteHerdButton}
+                </Text>
               </>
             )}
           </Pressable>

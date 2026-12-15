@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -13,8 +13,15 @@ import { useHerdStore } from '../store/herdStore';
 import { Statistics } from '../types/statistics';
 import StatisticsOverview from '../components/StatisticsOverview';
 import HerdSwitcher from '../components/HerdSwitcher';
+import {
+  localizeApiMessage,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 export default function StatisticsScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const token = useAuthStore((state) => state.token);
   const logout = useAuthStore((state) => state.logout);
 
@@ -32,13 +39,13 @@ export default function StatisticsScreen() {
   const [errorMessage, setErrorMessage] =
     useState('');
 
-  const handleUnauthorized = () => {
+  const handleUnauthorized = useCallback(() => {
     logout();
     resetHerd();
     router.replace('/');
-  };
+  }, [logout, resetHerd]);
 
-  const fetchStatistics = async () => {
+  const fetchStatistics = useCallback(async () => {
     if (!token || !currentHerdId) {
       return;
     }
@@ -65,28 +72,31 @@ export default function StatisticsScreen() {
 
       if (!response.ok) {
         setErrorMessage(
-          data.message ||
-            'Failed to fetch statistics'
+          localizeApiMessage(
+            data.message,
+            language,
+            text.statisticsFetchFailed
+          )
         );
         return;
       }
 
       setStatistics(data);
-    } catch (error) {
-      setErrorMessage('Cannot connect to server');
+    } catch {
+      setErrorMessage(text.connectionFailed);
     }
-  };
+  }, [token, currentHerdId, language, text.statisticsFetchFailed, text.connectionFailed, handleUnauthorized]);
 
   useEffect(() => {
-    fetchStatistics();
-  }, [token, currentHerdId]);
+    void fetchStatistics();
+  }, [fetchStatistics]);
 
   return (
     <ScrollView
       contentContainerStyle={styles.container}
     >
       <Text style={styles.title}>
-        Statistics
+        {text.statisticsTitle}
       </Text>
 
       <HerdSwitcher style={styles.herdSwitcher} />
@@ -97,7 +107,7 @@ export default function StatisticsScreen() {
         </Text>
       ) : !statistics ? (
         <Text style={styles.message}>
-          Loading statistics...
+          {text.statisticsLoading}
         </Text>
       ) : (
         <StatisticsOverview

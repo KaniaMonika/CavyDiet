@@ -15,6 +15,8 @@ import { API_URL } from '../constants/api';
 import { colors } from '../constants/styles';
 import { useAuthStore } from '../store/authStore';
 import { useHerdStore } from '../store/herdStore';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 type Herd = {
   id: number;
@@ -28,6 +30,8 @@ type HerdSwitcherProps = {
 export default function HerdSwitcher({
   style,
 }: HerdSwitcherProps) {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const token = useAuthStore((state) => state.token);
   const logout = useAuthStore((state) => state.logout);
 
@@ -155,11 +159,14 @@ export default function HerdSwitcher({
     <View style={[styles.container, style]}>
       <View style={styles.herdInformation}>
         <Text style={styles.label}>
-          CURRENT HERD
+          {text.currentHerdLabel}
         </Text>
 
         <Text style={styles.herdName}>
-          Herd {displayedHerdNumber}
+          {text.herdNameLabel.replace(
+            '{number}',
+            String(displayedHerdNumber)
+          )}
         </Text>
       </View>
 
@@ -171,7 +178,7 @@ export default function HerdSwitcher({
           ]}
           onPress={handleSwitchHerd}
           accessibilityRole="button"
-          accessibilityLabel="Switch current herd"
+          accessibilityLabel={text.switchHerdAccessibility}
         >
           <Ionicons
             name="swap-horizontal-outline"
@@ -180,7 +187,7 @@ export default function HerdSwitcher({
           />
 
           <Text style={styles.switchButtonText}>
-            Switch
+            {text.switchHerdButton}
           </Text>
         </Pressable>
       )}

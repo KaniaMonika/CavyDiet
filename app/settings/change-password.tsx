@@ -17,8 +17,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import PasswordInput from '../../components/PasswordInput';
 import { API_URL } from '../../constants/api';
 import { useAuthStore } from '../../store/authStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 export default function ChangePasswordScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const token = useAuthStore((state) => state.token);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -28,14 +35,14 @@ export default function ChangePasswordScreen() {
 
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      Alert.alert('Missing information', 'Please fill in all fields.');
+      Alert.alert(text.missingInformation, text.passwordFillFieldsMessage);
       return;
     }
 
     if (newPassword !== confirmPassword) {
       Alert.alert(
-        'Passwords do not match',
-        'Make sure both new password fields are identical.'
+        text.passwordsDoNotMatch,
+        text.passwordMismatchMessage
       );
       return;
     }
@@ -62,16 +69,16 @@ export default function ChangePasswordScreen() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || 'Failed to change password'
+          data.message || text.passwordChangeFallback
         );
       }
 
       Alert.alert(
-        'Password updated',
-        'Your password has been changed successfully.',
+        text.passwordUpdated,
+        text.passwordChangeSuccessMessage,
         [
           {
-            text: 'Done',
+            text: text.doneButton,
             onPress: () => router.back(),
           },
         ]
@@ -80,9 +87,16 @@ export default function ChangePasswordScreen() {
       const message =
         error instanceof Error
           ? error.message
-          : 'Something went wrong';
+          : text.genericError;
 
-      Alert.alert('Unable to change password', message);
+      Alert.alert(
+        text.passwordUnableTitle,
+        localizeAuthMessage(
+          message,
+          language,
+          text.passwordChangeFallback
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -112,22 +126,26 @@ export default function ChangePasswordScreen() {
             </Pressable>
 
             <View style={styles.headerText}>
-              <Text style={styles.title}>Change password</Text>
+              <Text style={styles.title}>
+                {text.changePasswordScreenTitle}
+              </Text>
 
               <Text style={styles.subtitle}>
-                Keep your CavyDiet account secure
+                {text.changePasswordSubtitle}
               </Text>
             </View>
           </View>
 
           
 
-          <Text style={styles.sectionTitle}>PASSWORD DETAILS</Text>
+          <Text style={styles.sectionTitle}>
+            {text.passwordSectionTitle}
+          </Text>
 
           <View style={styles.formCard}>
             <View style={styles.inputGroup}>
               <Text style={styles.inputLabel}>
-                Current password
+                {text.currentPasswordLabel}
               </Text>
 
               
@@ -136,7 +154,7 @@ export default function ChangePasswordScreen() {
                   icon="lock-closed-outline"
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
-                  placeholder="Enter current password"
+                  placeholder={text.currentPasswordPlaceholder}
                   placeholderTextColor="#A4ACA6"
                   autoComplete="current-password"
                 />
@@ -144,7 +162,9 @@ export default function ChangePasswordScreen() {
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>New password</Text>
+              <Text style={styles.inputLabel}>
+                {text.newPasswordLabel}
+              </Text>
 
              
 
@@ -152,7 +172,7 @@ export default function ChangePasswordScreen() {
                   icon="key-outline"
                   value={newPassword}
                   onChangeText={setNewPassword}
-                  placeholder="Enter new password"
+                  placeholder={text.newPasswordPlaceholder}
                   placeholderTextColor="#A4ACA6"
                   autoComplete="new-password"
                 />
@@ -161,7 +181,7 @@ export default function ChangePasswordScreen() {
 
             <View style={styles.inputGroupLast}>
               <Text style={styles.inputLabel}>
-                Confirm new password
+                {text.confirmNewPasswordLabel}
               </Text>
 
              
@@ -170,7 +190,7 @@ export default function ChangePasswordScreen() {
                   icon="checkmark-circle-outline"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Repeat new password"
+                  placeholder={text.confirmNewPasswordPlaceholder}
                   placeholderTextColor="#A4ACA6"
                   autoComplete="new-password"
                 />
@@ -195,8 +215,8 @@ export default function ChangePasswordScreen() {
 
             <Text style={styles.buttonText}>
               {isLoading
-                ? 'Updating password...'
-                : 'Update password'}
+                ? text.passwordChanging
+                : text.passwordChangeButton}
             </Text>
           </Pressable>
         </ScrollView>

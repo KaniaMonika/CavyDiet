@@ -16,12 +16,18 @@ import NutritionSummary from '../components/NutritionSummary';
 import FoodList from '../components/FoodList';
 import {
   formatDateForApi,
-  formatDateLabel,
   isToday,
+  isYesterday,
 } from '../utils/date';
 import CalendarModal from '../components/CalendarModal';
 import RecommendationsCard from '../components/RecommendationsCard';
 import HerdSwitcher from '../components/HerdSwitcher';
+import {
+  localizeApiMessage,
+  localizeFoodName,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 type RecommendedFood = {
   id: number;
@@ -40,6 +46,8 @@ export default function FeedingScreen() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const currentHerdId = useHerdStore((state) => state.currentHerdId);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   
   const [mealItems, setMealItems] = useState<MealItem[]>([]);
   const [mealSummary, setMealSummary] = useState<MealSummary | null>(null);
@@ -64,6 +72,14 @@ export default function FeedingScreen() {
 }, [currentHerdId]);
 
   const selectedDateForApi = formatDateForApi(selectedDate);
+  const feedingDateLabel = isToday(selectedDate)
+    ? text.todayDateLabel
+    : isYesterday(selectedDate)
+      ? text.yesterdayDateLabel
+      : selectedDate.toLocaleDateString(
+          language === 'pl' ? 'pl-PL' : 'en-GB',
+          { day: 'numeric', month: 'short', year: 'numeric' }
+        );
 
   const logout = useAuthStore((state) => state.logout);
   const resetHerd = useHerdStore((state) => state.resetHerd);
@@ -131,19 +147,21 @@ export default function FeedingScreen() {
       }
 
       if (!response.ok) {
-        setErrorMessage(data.message || 'Failed to fetch meal');
+        setErrorMessage(
+          localizeApiMessage(data.message, language, text.mealFetchFailed)
+        );
         return;
       }
 
       if (!data.items || !Array.isArray(data.items)) {
-        setErrorMessage('Invalid meal response');
+        setErrorMessage(text.mealResponseInvalid);
         return;
       }
 
       setMealItems(data.items);
       setMealSummary(data.summary);
     } catch (error) {
-      setErrorMessage('Cannot connect to server');
+      setErrorMessage(text.connectionFailed);
     }
   };
 
@@ -172,14 +190,18 @@ export default function FeedingScreen() {
     if (!response.ok) {
       setRecommendations([]);
       setRecommendationMessage(
-        data.message || 'Could not load recommendations right now.'
+        localizeApiMessage(
+          data.message,
+          language,
+          text.recommendationsFetchFailed
+        )
       );
       return;
     }
 
     if (!Array.isArray(data.recommendations)) {
       setRecommendations([]);
-      setRecommendationMessage('The recommendation response was invalid.');
+      setRecommendationMessage(text.recommendationsResponseInvalid);
       return;
     }
 
@@ -192,7 +214,7 @@ export default function FeedingScreen() {
   } catch (error) {
     console.log('Recommendations error:', error);
     setRecommendations([]);
-    setRecommendationMessage('Could not load recommendations right now.');
+    setRecommendationMessage(text.recommendationsFetchFailed);
   }
 };
 
@@ -200,12 +222,12 @@ export default function FeedingScreen() {
   recommendation: Recommendation
 ) => {
   if (!token || !currentHerdId) {
-    alert('Authentication or herd selection failed');
+    alert(text.addRecommendationAuthFailed);
     return;
   }
 
   if (recommendation.foods.length === 0) {
-    alert('This recommendation has no foods');
+    alert(text.recommendationNoFoods);
     return;
   }
 
@@ -234,7 +256,14 @@ export default function FeedingScreen() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || `Failed to add ${food.name}`
+          localizeApiMessage(
+            data.message,
+            language,
+            text.recommendationFoodAddFailed.replace(
+              '{food}',
+              localizeFoodName(food.id, food.name, language)
+            )
+          )
         );
       }
     }
@@ -245,15 +274,17 @@ export default function FeedingScreen() {
     ]);
 
     Alert.alert(
-      'Mix added',
-      'The recommended foods were added to the meal.'
+      text.recommendationAddedTitle,
+      text.recommendationAddedMessage
     );
   } catch (error) {
     Alert.alert(
-      'Could not add mix',
-      error instanceof Error
-        ? error.message
-        : 'Something went wrong'
+      text.recommendationAddFailedTitle,
+      localizeApiMessage(
+        error instanceof Error ? error.message : text.genericError,
+        language,
+        text.genericError
+      )
     );
   }
 };
@@ -267,15 +298,15 @@ export default function FeedingScreen() {
 
   const handleDeleteMealItem = (itemId: number, foodName: string) => {
   Alert.alert(
-    'Remove food',
-    `Remove ${foodName} from today's meal?`,
+    text.removeFoodTitle,
+    text.removeFoodConfirmation.replace('{food}', foodName),
     [
       {
-        text: 'Cancel',
+        text: text.cancelButton,
         style: 'cancel',
       },
       {
-        text: 'Remove',
+        text: text.removeButton,
         style: 'destructive',
         onPress: () => deleteMealItem(itemId),
       },
@@ -302,13 +333,15 @@ const deleteMealItem = async (itemId: number) => {
     const data = await response.json();
 
     if (!response.ok) {
-      alert(data.message || 'Failed to delete food');
+      alert(
+        localizeApiMessage(data.message, language, text.foodDeleteFailed)
+      );
       return;
     }
 
     fetchMealForSelectedDate();
   } catch (error) {
-    alert('Cannot connect to server');
+    alert(text.connectionFailed);
   }
 };
 
@@ -335,7 +368,13 @@ const updateMealItemAmount = async () => {
     const data = await response.json();
 
     if (!response.ok) {
-      alert(data.message || 'Failed to update food amount');
+      alert(
+        localizeApiMessage(
+          data.message,
+          language,
+          text.foodAmountUpdateFailed
+        )
+      );
       return;
     }
 
@@ -343,7 +382,7 @@ const updateMealItemAmount = async () => {
     setEditedMealItemId(null);
     fetchMealForSelectedDate();
   } catch (error) {
-    alert('Cannot connect to server');
+    alert(text.connectionFailed);
   }
 };
 
@@ -360,7 +399,7 @@ const updateMealItemAmount = async () => {
      <ScrollView contentContainerStyle={styles.scrollContainer}>
       
       <DayNavigator
-        label={formatDateLabel(selectedDate)}
+        label={feedingDateLabel}
         canGoNext={canGoToNextDay()}
         onPrevious={goToPreviousDay}
         onNext={goToNextDay}
@@ -370,7 +409,7 @@ const updateMealItemAmount = async () => {
       <View style={styles.cardHeader}>
   <View style={styles.headerText}>
     <Text style={styles.pageTitle}>
-      Today&apos;s Feeding
+      {text.feedingScreenTitle}
     </Text>
   </View>
 
@@ -386,7 +425,7 @@ const updateMealItemAmount = async () => {
     }
   >
     <Text style={styles.openFoodsButtonText}>
-      Add Food
+      {text.addFoodButton}
     </Text>
   </Pressable>
 </View>
@@ -396,7 +435,7 @@ const updateMealItemAmount = async () => {
         {errorMessage ? (
           <Text style={styles.cardText}>{errorMessage}</Text>
         ) : mealItems.length === 0 ? (
-          <Text style={styles.cardText}>No food added for today.</Text>
+          <Text style={styles.cardText}>{text.noFoodForDay}</Text>
         ) : (
           <FoodList
             items={mealItems}
@@ -408,16 +447,15 @@ const updateMealItemAmount = async () => {
         {mealSummary?.allGoalsInRange ? (
           <View style={styles.balancedCard}>
             <Text style={styles.balancedTitle}>
-              Great job! 🎉
+              {text.balancedMealTitle}
             </Text>
 
             <Text style={styles.balancedText}>
-              Today&apos;s meal is well balanced. Vitamin C, calcium and Ca:P
-              are all within the target ranges.
+              {text.balancedMealMessage}
             </Text>
 
             <Text style={styles.balancedHighlight}>
-              Your piggies are in good hands.
+              {text.balancedMealHighlight}
             </Text>
           </View>
         ) : (

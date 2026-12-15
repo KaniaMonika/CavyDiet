@@ -16,8 +16,15 @@ import { API_URL } from '../../constants/api';
 import { colors } from '../../constants/styles';
 import { useAuthStore } from '../../store/authStore';
 import { useHerdStore } from '../../store/herdStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 export default function DeleteAccountScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const token = useAuthStore((state) => state.token);
   const logout = useAuthStore((state) => state.logout);
   const resetHerd = useHerdStore((state) => state.resetHerd);
@@ -27,7 +34,7 @@ export default function DeleteAccountScreen() {
 
   const deleteAccount = async () => {
     if (!token) {
-      Alert.alert('Session expired', 'Please log in again.');
+      Alert.alert(text.sessionExpiredTitle, text.loginAgainMessage);
       return;
     }
 
@@ -48,7 +55,7 @@ export default function DeleteAccountScreen() {
         .catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to delete account.');
+        throw new Error(data.message || text.deleteAccountFallback);
       }
 
       logout();
@@ -56,11 +63,11 @@ export default function DeleteAccountScreen() {
       setCurrentPassword('');
 
       Alert.alert(
-        'Account deleted',
-        'Your CavyDiet account and its data have been deleted.',
+        text.deleteSuccessTitle,
+        text.deleteSuccessMessage,
         [
           {
-            text: 'Done',
+            text: text.doneButton,
             onPress: () => router.replace('/'),
           },
         ],
@@ -68,9 +75,16 @@ export default function DeleteAccountScreen() {
       );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Something went wrong.';
+        error instanceof Error ? error.message : text.genericError;
 
-      Alert.alert('Unable to delete account', message);
+      Alert.alert(
+        text.deleteUnableTitle,
+        localizeAuthMessage(
+          message,
+          language,
+          text.deleteAccountFallback
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -78,17 +92,20 @@ export default function DeleteAccountScreen() {
 
   const confirmDeletion = () => {
     if (!currentPassword) {
-      Alert.alert('Password required', 'Enter your current password to continue.');
+      Alert.alert(
+        text.deletePasswordRequiredTitle,
+        text.deletePasswordRequiredMessage
+      );
       return;
     }
 
     Alert.alert(
-      'Delete your account permanently?',
-      'Your account, herds, guinea pigs, health history, meals and photos will be deleted. This cannot be undone.',
+      text.deleteConfirmTitle,
+      text.deleteConfirmMessage,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: text.cancelButton, style: 'cancel' },
         {
-          text: 'Delete account',
+          text: text.settingsDeleteAccount,
           style: 'destructive',
           onPress: () => void deleteAccount(),
         },
@@ -111,15 +128,15 @@ export default function DeleteAccountScreen() {
             ]}
             onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Go back"
+            accessibilityLabel={text.goBackAccessibility}
           >
             <Ionicons name="chevron-back" size={24} color="#29352D" />
           </Pressable>
 
           <View style={styles.headerText}>
-            <Text style={styles.title}>Delete account</Text>
+            <Text style={styles.title}>{text.settingsDeleteAccount}</Text>
             <Text style={styles.subtitle}>
-              Permanently remove your CavyDiet account
+              {text.deleteScreenSubtitle}
             </Text>
           </View>
         </View>
@@ -128,22 +145,26 @@ export default function DeleteAccountScreen() {
           <View style={styles.warningIcon}>
             <Ionicons name="warning-outline" size={24} color="#B42318" />
           </View>
-          <Text style={styles.warningTitle}>This action cannot be undone</Text>
+          <Text style={styles.warningTitle}>
+            {text.deleteCannotUndoTitle}
+          </Text>
           <Text style={styles.warningText}>
-            Deleting your account also removes your herds, guinea pigs,
-            health history, meals and their photos. The shared food catalogue
-            is not affected.
+            {text.deleteWarningMessage}
           </Text>
         </View>
 
-        <Text style={styles.sectionTitle}>CONFIRM YOUR IDENTITY</Text>
+        <Text style={styles.sectionTitle}>
+          {text.deleteConfirmSection}
+        </Text>
         <View style={styles.formCard}>
-          <Text style={styles.inputLabel}>Current password</Text>
+          <Text style={styles.inputLabel}>
+            {text.currentPasswordLabel}
+          </Text>
           <PasswordInput
             icon="lock-closed-outline"
             value={currentPassword}
             onChangeText={setCurrentPassword}
-            placeholder="Enter your current password"
+            placeholder={text.deleteCurrentPasswordPlaceholder}
             placeholderTextColor="#A4ACA6"
             autoComplete="current-password"
             returnKeyType="done"
@@ -163,7 +184,9 @@ export default function DeleteAccountScreen() {
         >
           <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
           <Text style={styles.deleteButtonText}>
-            {isLoading ? 'Deleting account...' : 'Delete my account'}
+            {isLoading
+              ? text.deleteAccountLoading
+              : text.deleteAccountAction}
           </Text>
         </Pressable>
 
@@ -173,7 +196,7 @@ export default function DeleteAccountScreen() {
           disabled={isLoading}
           accessibilityRole="button"
         >
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Text style={styles.cancelButtonText}>{text.cancelButton}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

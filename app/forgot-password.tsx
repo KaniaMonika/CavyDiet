@@ -14,6 +14,11 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import PasswordInput from '../components/PasswordInput';
 import { API_URL } from '../constants/api';
 import { colors } from '../constants/styles';
+import { useLanguageStore } from '../store/languageStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../constants/translations';
 
 type ResetStep = 'email' | 'reset';
 
@@ -26,6 +31,8 @@ export default function ForgotPasswordScreen() {
   const [message, setMessage] = useState('');
   const [resendSeconds, setResendSeconds] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -41,7 +48,7 @@ export default function ForgotPasswordScreen() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-      Alert.alert('Check your email', 'Enter a valid email address.');
+      Alert.alert(text.checkEmail, text.enterValidEmail);
       return;
     }
 
@@ -61,13 +68,22 @@ export default function ForgotPasswordScreen() {
         .catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || 'Could not request a reset code.');
+        throw new Error(
+          localizeAuthMessage(
+            data.message,
+            language,
+            text.requestResetFailed
+          )
+        );
       }
 
       setEmail(normalizedEmail);
       setMessage(
-        data.message ||
-          'If an account exists for this email, a reset code has been sent.'
+        localizeAuthMessage(
+          data.message,
+          language,
+          text.passwordResetSent
+        )
       );
       setStep('reset');
       setResendSeconds(60);
@@ -77,8 +93,11 @@ export default function ForgotPasswordScreen() {
       }
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : 'Something went wrong.';
-      Alert.alert('Unable to send reset code', errorMessage);
+        error instanceof Error ? error.message : text.genericError;
+      Alert.alert(
+        text.unableSendResetCode,
+        localizeAuthMessage(errorMessage, language, text.genericError)
+      );
     } finally {
       setIsLoading(false);
     }
@@ -86,29 +105,29 @@ export default function ForgotPasswordScreen() {
 
   const resetPassword = async () => {
     if (!/^\d{6}$/.test(code.trim())) {
-      Alert.alert('Enter the code', 'The reset code must contain 6 digits.');
+      Alert.alert(text.enterCode, text.resetCodeMustBeSixDigits);
       return;
     }
 
     if (!newPassword || !confirmPassword) {
-      Alert.alert('Missing information', 'Enter and confirm your new password.');
+      Alert.alert(text.missingInformation, text.enterAndConfirmPassword);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      Alert.alert('Passwords do not match', 'Enter the same password twice.');
+      Alert.alert(text.passwordsDoNotMatch, text.enterSamePasswordTwice);
       return;
     }
 
     if (newPassword.length < 6) {
-      Alert.alert('Password too short', 'Use at least 6 characters.');
+      Alert.alert(text.passwordTooShortTitle, text.useAtLeastSixCharacters);
       return;
     }
 
     if (!/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
       Alert.alert(
-        'Password is too weak',
-        'Include at least one letter and one number.'
+        text.passwordTooWeakTitle,
+        text.includeLetterAndNumber
       );
       return;
     }
@@ -133,15 +152,21 @@ export default function ForgotPasswordScreen() {
         .catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.message || 'Could not reset the password.');
+        throw new Error(
+          localizeAuthMessage(
+            data.message,
+            language,
+            text.unableResetPassword
+          )
+        );
       }
 
       Alert.alert(
-        'Password updated',
-        'You can now sign in with your new password.',
+        text.passwordUpdated,
+        text.canSignInWithNewPassword,
         [
           {
-            text: 'Go to login',
+            text: text.goToLogin,
             onPress: () => router.replace('/login'),
           },
         ],
@@ -149,8 +174,11 @@ export default function ForgotPasswordScreen() {
       );
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : 'Something went wrong.';
-      Alert.alert('Unable to reset password', errorMessage);
+        error instanceof Error ? error.message : text.genericError;
+      Alert.alert(
+        text.unableResetPassword,
+        localizeAuthMessage(errorMessage, language, text.genericError)
+      );
     } finally {
       setIsLoading(false);
     }
@@ -182,30 +210,30 @@ export default function ForgotPasswordScreen() {
           ]}
           onPress={() => router.back()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={text.backToLogin}
         >
           <Ionicons name="chevron-back" size={23} color="#29352D" />
         </Pressable>
 
-        <Text style={styles.eyebrow}>ACCOUNT RECOVERY</Text>
+        <Text style={styles.eyebrow}>{text.accountRecovery}</Text>
         <Text style={styles.title}>
-          {step === 'email' ? 'Forgot password?' : 'Create a new password'}
+          {step === 'email' ? text.forgotPassword : text.createNewPassword}
         </Text>
         <Text style={styles.subtitle}>
           {step === 'email'
-            ? 'Enter the email address linked to your CavyDiet account.'
-            : 'Enter the 6-digit code from your email and choose a new password.'}
+            ? text.resetCodeEmailSubtitle
+            : text.resetCodePasswordSubtitle}
         </Text>
 
         <View style={styles.card}>
           {step === 'email' ? (
             <>
-              <Text style={styles.inputLabel}>Email</Text>
+              <Text style={styles.inputLabel}>{text.emailLabel}</Text>
               <View style={styles.inputContainer}>
                 <Ionicons name="mail-outline" size={20} color="#8A948D" />
                 <TextInput
                   style={styles.input}
-                  placeholder="you@example.com"
+                  placeholder={text.emailPlaceholder}
                   placeholderTextColor="#A4ACA6"
                   value={email}
                   onChangeText={setEmail}
@@ -228,13 +256,13 @@ export default function ForgotPasswordScreen() {
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryButtonText}>
-                  {isLoading ? 'Sending code...' : 'Send reset code'}
+                  {isLoading ? text.sendingCode : text.sendResetCode}
                 </Text>
               </Pressable>
             </>
           ) : (
             <>
-              <Text style={styles.sentToText}>Reset instructions for</Text>
+              <Text style={styles.sentToText}>{text.resetInstructionsFor}</Text>
               <Text style={styles.emailText}>{email}</Text>
               <Text style={styles.noticeText}>{message}</Text>
 
@@ -243,10 +271,10 @@ export default function ForgotPasswordScreen() {
                 onPress={useDifferentEmail}
                 disabled={isLoading}
               >
-                <Text style={styles.secondaryLink}>Use a different email</Text>
+                <Text style={styles.secondaryLink}>{text.useDifferentEmail}</Text>
               </Pressable>
 
-              <Text style={styles.inputLabel}>6-digit reset code</Text>
+              <Text style={styles.inputLabel}>{text.resetCodeLabel}</Text>
               <View style={styles.inputContainer}>
                 <Ionicons name="keypad-outline" size={20} color="#8A948D" />
                 <TextInput
@@ -265,26 +293,26 @@ export default function ForgotPasswordScreen() {
               </View>
 
               <Text style={[styles.inputLabel, styles.passwordLabel]}>
-                New password
+                {text.passwordLabel}
               </Text>
               <PasswordInput
                 icon="lock-closed-outline"
                 value={newPassword}
                 onChangeText={setNewPassword}
-                placeholder="At least 6 characters"
+                placeholder={text.newPasswordMinimum}
                 placeholderTextColor="#A4ACA6"
                 autoComplete="new-password"
                 editable={!isLoading}
               />
 
               <Text style={[styles.inputLabel, styles.passwordLabel]}>
-                Confirm new password
+                {text.confirmPasswordLabel}
               </Text>
               <PasswordInput
                 icon="checkmark-circle-outline"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
-                placeholder="Enter it again"
+                placeholder={text.enterPasswordAgain}
                 placeholderTextColor="#A4ACA6"
                 autoComplete="new-password"
                 editable={!isLoading}
@@ -301,12 +329,12 @@ export default function ForgotPasswordScreen() {
                 accessibilityRole="button"
               >
                 <Text style={styles.primaryButtonText}>
-                  {isLoading ? 'Updating password...' : 'Reset password'}
+                  {isLoading ? text.updatingPassword : text.resetPassword}
                 </Text>
               </Pressable>
 
               <View style={styles.resendRow}>
-                <Text style={styles.resendPrompt}>Didn&apos;t receive a code?</Text>
+                <Text style={styles.resendPrompt}>{text.didntReceiveCode}</Text>
                 <Pressable
                   onPress={() => void requestResetCode(true)}
                   disabled={isLoading || resendSeconds > 0}
@@ -319,8 +347,8 @@ export default function ForgotPasswordScreen() {
                     ]}
                   >
                     {resendSeconds > 0
-                      ? `Resend in ${resendSeconds}s`
-                      : 'Resend code'}
+                      ? `${text.resendIn} ${resendSeconds}s`
+                      : text.resendCode}
                   </Text>
                 </Pressable>
               </View>
@@ -333,7 +361,7 @@ export default function ForgotPasswordScreen() {
           onPress={() => router.replace('/login')}
           accessibilityRole="button"
         >
-          <Text style={styles.secondaryLink}>Back to login</Text>
+          <Text style={styles.secondaryLink}>{text.backToLogin}</Text>
         </Pressable>
       </View>
     </KeyboardAwareScrollView>

@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../constants/styles';
+import { translations } from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 type InfoItemProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -46,6 +48,9 @@ function InfoItem({
 }
 
 export default function AboutScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -70,11 +75,11 @@ export default function AboutScreen() {
 
           <View>
             <Text style={styles.title}>
-              About
+              {text.aboutTitle}
             </Text>
 
             <Text style={styles.subtitle}>
-              Learn more about CavyDiet
+              {text.aboutSubtitle}
             </Text>
           </View>
         </View>
@@ -93,14 +98,14 @@ export default function AboutScreen() {
               </Text>
 
               <Text style={styles.appLabel}>
-                GUINEA PIG CARE
+                {text.aboutAppLabel}
               </Text>
 
               <View style={styles.versionBadge}>
                 <View style={styles.versionDot} />
 
                 <Text style={styles.versionBadgeText}>
-                  Version 1.0.0
+                  {text.aboutVersion}
                 </Text>
               </View>
             </View>
@@ -109,14 +114,13 @@ export default function AboutScreen() {
           <View style={styles.appDivider} />
 
           <Text style={styles.appDescription}>
-            A simple companion for managing your guinea pigs&apos;
-            diet, health and everyday care.
+            {text.aboutDescription}
           </Text>
         </View>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>
-            ABOUT THE APP
+            {text.aboutSectionTitle}
           </Text>
 
           <Ionicons
@@ -129,29 +133,29 @@ export default function AboutScreen() {
         <View style={styles.sectionCard}>
           <InfoItem
             icon="heart-outline"
-            title="Made for better care"
-            description="Keep important information about your guinea pigs organised in one place."
+            title={text.aboutCareTitle}
+            description={text.aboutCareDescription}
           />
 
           <View style={styles.divider} />
 
           <InfoItem
             icon="paw-outline"
-            title="Track every piggy"
-            description="Manage profiles, photos, health checks and weight history individually."
+            title={text.aboutProfilesTitle}
+            description={text.aboutProfilesDescription}
           />
 
           <View style={styles.divider} />
 
           <InfoItem
             icon="leaf-outline"
-            title="Healthy habits"
-            description="Support healthier routines and make everyday care easier to follow."
+            title={text.aboutHabitsTitle}
+            description={text.aboutHabitsDescription}
           />
         </View>
 
         <Text style={styles.sectionTitle}>
-          IMPORTANT INFORMATION
+          {text.aboutImportantTitle}
         </Text>
 
         <View style={styles.noticeCard}>
@@ -165,13 +169,11 @@ export default function AboutScreen() {
 
           <View style={styles.noticeContent}>
             <Text style={styles.noticeTitle}>
-              A helpful companion, not a veterinarian
+              {text.aboutDisclaimerTitle}
             </Text>
 
             <Text style={styles.noticeText}>
-              CavyDiet is intended to support everyday care and
-              organisation. It does not replace professional
-              veterinary advice.
+              {text.aboutDisclaimer}
             </Text>
           </View>
         </View>
@@ -189,7 +191,7 @@ export default function AboutScreen() {
         </View>
 
         <Text style={styles.footer}>
-          Made with care for guinea pigs
+          {text.aboutFooter}
         </Text>
       </ScrollView>
     </SafeAreaView>

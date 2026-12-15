@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/styles';
 import { MealSummary as MealSummaryType } from '../types/meal';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 interface NutritionSummaryProps {
   summary: MealSummaryType;
@@ -26,16 +28,19 @@ const getRatioColor = (ratio: number) => {
 export default function NutritionSummary({
   summary,
 }: NutritionSummaryProps) {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+
   return (
   <View style={styles.section}>
     <Text style={styles.sectionTitle}>
-      Nutrition Summary
+      {text.nutritionSummaryTitle}
     </Text>  
   <View style={styles.nutritionCard}>
 
     <View style={styles.nutritionRow}>
       <View style={styles.nutritionItem}>
-        <Text style={styles.nutritionLabel}>Vit C</Text>
+        <Text style={styles.nutritionLabel}>{text.nutritionVitaminCLabel}</Text>
 
         <View
           style={[
@@ -60,12 +65,12 @@ export default function NutritionSummary({
 
         
         <Text style={styles.nutritionTarget}>
-          Target: {summary.vitaminCGoalMin}-{summary.vitaminCGoalMax} mg
+          {text.nutritionTargetPrefix}: {summary.vitaminCGoalMin}-{summary.vitaminCGoalMax} mg
         </Text>
       </View>
 
       <View style={styles.nutritionItem}>
-        <Text style={styles.nutritionLabel}>Calcium</Text>
+        <Text style={styles.nutritionLabel}>{text.nutritionCalciumLabel}</Text>
 
         <View
           style={[
@@ -89,12 +94,12 @@ export default function NutritionSummary({
         </View>
 
         <Text style={styles.nutritionTarget}>
-          Target: {summary.calciumGoalMin}-{summary.calciumGoalMax} mg
+          {text.nutritionTargetPrefix}: {summary.calciumGoalMin}-{summary.calciumGoalMax} mg
         </Text>
       </View>
 
       <View style={styles.nutritionItem}>
-        <Text style={styles.nutritionLabel}>Ca:P</Text>
+        <Text style={styles.nutritionLabel}>{text.nutritionRatioLabel}</Text>
 
         <View
           style={[
@@ -111,33 +116,33 @@ export default function NutritionSummary({
           </Text>
 
           <Text style={styles.circleUnit}>
-            Ratio
+            {text.nutritionRatioUnit}
           </Text>
         </View>
 
         <Text style={styles.nutritionTarget}>
-          Target: 1.3-1.6
+          {text.nutritionRatioTarget}
         </Text>
       </View>
     </View>
 
     <View style={styles.extraSummaryBox}>
       <View style={styles.extraSummaryRow}>
-        <Text style={styles.extraSummaryLabel}>Sugar</Text>
+        <Text style={styles.extraSummaryLabel}>{text.nutritionSugarLabel}</Text>
         <Text style={styles.extraSummaryValue}>
           {summary.sugar} g
         </Text>
       </View>
 
       <View style={styles.extraSummaryRow}>
-        <Text style={styles.extraSummaryLabel}>High Oxalates</Text>
+        <Text style={styles.extraSummaryLabel}>{text.nutritionOxalatesLabel}</Text>
         <Text
           style={[
             styles.extraSummaryValue,
             summary.hasHighOxalates && styles.warningValue,
           ]}
         >
-          {summary.hasHighOxalates ? 'Yes' : 'No'}
+          {summary.hasHighOxalates ? text.nutritionYes : text.nutritionNo}
         </Text>
       </View>
     </View>

@@ -1,7 +1,26 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Calendar, DateData } from 'react-native-calendars';
+import { Calendar, DateData, LocaleConfig } from 'react-native-calendars';
 import { colors } from '../constants/styles';
 import AnimatedModal from './AnimatedModal';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
+
+LocaleConfig.locales.pl = {
+  monthNames: [
+    'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień',
+  ],
+  monthNamesShort: [
+    'Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze',
+    'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru',
+  ],
+  dayNames: [
+    'Niedziela', 'Poniedziałek', 'Wtorek', 'Środa',
+    'Czwartek', 'Piątek', 'Sobota',
+  ],
+  dayNamesShort: ['Niedz.', 'Pon.', 'Wt.', 'Śr.', 'Czw.', 'Pt.', 'Sob.'],
+  today: 'Dzisiaj',
+};
 
 interface CalendarModalProps {
   visible: boolean;
@@ -18,18 +37,23 @@ export default function CalendarModal({
   onSelectDate,
   onClose,
 }: CalendarModalProps) {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+  LocaleConfig.defaultLocale = language;
+
   const handleDayPress = (day: DateData) => {
     onSelectDate(day.dateString);
   };
 
   return (
     <AnimatedModal visible={visible}>
-      <Text style={styles.title}>Select date</Text>
+      <Text style={styles.title}>{text.calendarSelectDateTitle}</Text>
 
       <View style={styles.calendarWrapper}>
         <Calendar
           current={selectedDate}
           maxDate={maxDate}
+          firstDay={language === 'pl' ? 1 : 0}
           onDayPress={handleDayPress}
           markedDates={{
             [selectedDate]: {
@@ -53,7 +77,7 @@ export default function CalendarModal({
       </View>
 
       <Pressable style={styles.closeButton} onPress={onClose}>
-        <Text style={styles.closeButtonText}>Close</Text>
+        <Text style={styles.closeButtonText}>{text.calendarCloseButton}</Text>
       </Pressable>
     </AnimatedModal>
   );

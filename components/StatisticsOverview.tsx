@@ -5,6 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/styles';
 import { formatDateForApi } from '../utils/date';
 import { Statistics, StatisticsDay } from '../types/statistics';
+import { translations } from '../constants/translations';
+import type { AppLanguage } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
+
+type StatisticsText = (typeof translations)[AppLanguage];
 
 interface StatisticsOverviewProps {
   statistics: Statistics;
@@ -26,9 +31,14 @@ interface TrendCardProps {
   unit: 'mg' | 'ratio';
   targetMin: number;
   targetMax: number;
+  language: AppLanguage;
+  text: StatisticsText;
 }
 
-function buildDisplayDays(statistics: Statistics): DisplayDay[] {
+function buildDisplayDays(
+  statistics: Statistics,
+  language: AppLanguage
+): DisplayDay[] {
   const [year, month, day] = statistics.periodEndDate
     .split('-')
     .map(Number);
@@ -44,18 +54,21 @@ function buildDisplayDays(statistics: Statistics): DisplayDay[] {
 
     return {
       date: dateKey,
-      label: date.toLocaleDateString('en-US', { weekday: 'short' }),
+      label: date.toLocaleDateString(
+        language === 'pl' ? 'pl-PL' : 'en-GB',
+        { weekday: 'short' }
+      ),
       summary: summariesByDate.get(dateKey) || null,
     };
   });
 }
 
-function getDayStatus(summary: StatisticsDay | null) {
+function getDayStatus(summary: StatisticsDay | null, text: StatisticsText) {
   if (!summary) {
     return {
       icon: 'remove-outline' as const,
       color: '#A3AAA6',
-      label: 'No entry',
+      label: text.statisticsStatusNoEntry,
     };
   }
 
@@ -63,7 +76,7 @@ function getDayStatus(summary: StatisticsDay | null) {
     return {
       icon: 'warning-outline' as const,
       color: '#D96D54',
-      label: 'High oxalates',
+      label: text.statisticsStatusHighOxalates,
     };
   }
 
@@ -71,19 +84,26 @@ function getDayStatus(summary: StatisticsDay | null) {
     return {
       icon: 'checkmark-circle' as const,
       color: '#64846E',
-      label: 'Balanced',
+      label: text.statisticsStatusBalanced,
     };
   }
 
   return {
     icon: 'alert-circle-outline' as const,
     color: colors.orange,
-    label: 'Outside target',
+    label: text.statisticsStatusOutsideTarget,
   };
 }
 
-function formatValue(value: number, unit: 'mg' | 'ratio') {
-  return unit === 'ratio' ? value.toFixed(2) : String(Math.round(value));
+function formatValue(
+  value: number,
+  unit: 'mg' | 'ratio',
+  language: AppLanguage
+) {
+  return new Intl.NumberFormat(language === 'pl' ? 'pl-PL' : 'en-GB', {
+    minimumFractionDigits: unit === 'ratio' ? 2 : 0,
+    maximumFractionDigits: unit === 'ratio' ? 2 : 0,
+  }).format(unit === 'ratio' ? value : Math.round(value));
 }
 
 function TrendCard({
@@ -94,6 +114,8 @@ function TrendCard({
   unit,
   targetMin,
   targetMax,
+  language,
+  text,
 }: TrendCardProps) {
   const values = days
     .map((day) => day.summary?.[metric] ?? null)
@@ -122,13 +144,18 @@ function TrendCard({
         <View style={styles.trendHeaderText}>
           <Text style={styles.trendTitle}>{title}</Text>
           <Text style={styles.trendSubtitle}>
-            In range on {daysInRange} of {trackedDays} tracked days
+            {text.statisticsTrendInRange
+              .replace('{inRange}', String(daysInRange))
+              .replace('{tracked}', String(trackedDays))}
           </Text>
         </View>
         <View style={styles.targetPill}>
           <Text style={styles.targetPillText}>
-            {formatValue(targetMin, unit)}–{formatValue(targetMax, unit)}
-            {unit === 'mg' ? ' mg' : ' : 1'}
+            {`${formatValue(targetMin, unit, language)}–${formatValue(
+              targetMax,
+              unit,
+              language
+            )}${unit === 'mg' ? ' mg' : ' : 1'}`}
           </Text>
         </View>
       </View>
@@ -165,7 +192,7 @@ function TrendCard({
                 )}
               </View>
               <Text style={styles.trendValue}>
-                {value === null ? '—' : formatValue(value, unit)}
+                {value === null ? '—' : formatValue(value, unit, language)}
               </Text>
             </View>
           );
@@ -174,9 +201,9 @@ function TrendCard({
 
       <View style={styles.trendLegend}>
         <View style={styles.legendZone} />
-        <Text style={styles.legendText}>Target range</Text>
+        <Text style={styles.legendText}>{text.statisticsTargetRange}</Text>
         <View style={styles.legendMarker} />
-        <Text style={styles.legendText}>Daily value</Text>
+        <Text style={styles.legendText}>{text.statisticsDailyValue}</Text>
       </View>
     </View>
   );
@@ -185,6 +212,8 @@ function TrendCard({
 export default function StatisticsOverview({
   statistics,
 }: StatisticsOverviewProps) {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const dailySummaries = Array.isArray(statistics.dailySummaries)
     ? statistics.dailySummaries
     : [];
@@ -196,7 +225,7 @@ export default function StatisticsOverview({
     periodDays,
     periodEndDate,
     dailySummaries,
-  });
+  }, language);
   const daysRecorded = statistics.daysRecorded ?? dailySummaries.length;
   const balancedDays = statistics.balancedDays ?? dailySummaries.filter(
     (day) => day.allGoalsInRange
@@ -217,9 +246,9 @@ export default function StatisticsOverview({
           />
         </View>
 
-        <Text style={styles.emptyTitle}>Your week starts here</Text>
+        <Text style={styles.emptyTitle}>{text.statisticsEmptyTitle}</Text>
         <Text style={styles.emptyText}>
-          Add food to a daily meal and your nutrition trends will appear here.
+          {text.statisticsEmptyMessage}
         </Text>
 
         <Pressable
@@ -231,7 +260,7 @@ export default function StatisticsOverview({
           accessibilityRole="button"
         >
           <Ionicons name="nutrition-outline" size={20} color="#FFFFFF" />
-          <Text style={styles.buttonText}>Go to today&apos;s feeding</Text>
+          <Text style={styles.buttonText}>{text.statisticsGoToFeeding}</Text>
         </Pressable>
       </View>
     );
@@ -245,7 +274,9 @@ export default function StatisticsOverview({
 
   return (
     <View>
-      <Text style={styles.period}>Last {periodDays} days</Text>
+      <Text style={styles.period}>
+        {text.statisticsPeriod.replace('{days}', String(periodDays))}
+      </Text>
 
       <View style={styles.summaryCard}>
         <View style={styles.summaryHeader}>
@@ -253,15 +284,17 @@ export default function StatisticsOverview({
             <Ionicons name="stats-chart-outline" size={21} color={colors.orange} />
           </View>
           <View style={styles.summaryHeaderText}>
-            <Text style={styles.summaryTitle}>Weekly balance</Text>
-            <Text style={styles.summarySubtitle}>Your recorded feeding days</Text>
+            <Text style={styles.summaryTitle}>{text.statisticsWeeklyBalance}</Text>
+            <Text style={styles.summarySubtitle}>
+              {text.statisticsRecordedFeedingDays}
+            </Text>
           </View>
         </View>
 
         <View style={styles.balanceLine}>
           <Text style={styles.balanceValue}>{balancedDays}</Text>
           <Text style={styles.balanceTotal}>/ {daysRecorded}</Text>
-          <Text style={styles.balanceCaption}>days within all targets</Text>
+          <Text style={styles.balanceCaption}>{text.statisticsDaysWithinTargets}</Text>
         </View>
 
         <View style={styles.progressTrack}>
@@ -277,23 +310,28 @@ export default function StatisticsOverview({
           <View style={styles.summaryStat}>
             <Ionicons name="calendar-outline" size={17} color="#64846E" />
             <Text style={styles.summaryStatText}>
-              {daysRecorded}/{statistics.periodDays} days logged
+              {text.statisticsDaysLogged
+                .replace('{recorded}', String(daysRecorded))
+                .replace('{period}', String(periodDays))}
             </Text>
           </View>
           <View style={styles.summaryStat}>
             <Ionicons name="warning-outline" size={17} color="#D96D54" />
             <Text style={styles.summaryStatText}>
-              {highOxalateDays} high-oxalate {highOxalateDays === 1 ? 'day' : 'days'}
+              {text.statisticsHighOxalateDays.replace(
+                '{count}',
+                String(highOxalateDays)
+              )}
             </Text>
           </View>
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Daily balance</Text>
+      <Text style={styles.sectionTitle}>{text.statisticsDailyBalance}</Text>
       <View style={styles.weekCard}>
         <View style={styles.weekDays}>
           {days.map((day) => {
-            const status = getDayStatus(day.summary);
+            const status = getDayStatus(day.summary, text);
 
             return (
               <View key={day.date} style={styles.weekDay}>
@@ -315,50 +353,56 @@ export default function StatisticsOverview({
         <View style={styles.weekLegend}>
           <View style={styles.weekLegendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#64846E' }]} />
-            <Text style={styles.weekLegendText}>Balanced</Text>
+          <Text style={styles.weekLegendText}>{text.statisticsStatusBalanced}</Text>
           </View>
           <View style={styles.weekLegendItem}>
             <View style={[styles.legendDot, { backgroundColor: colors.orange }]} />
-            <Text style={styles.weekLegendText}>Outside target</Text>
+          <Text style={styles.weekLegendText}>{text.statisticsStatusOutsideTarget}</Text>
           </View>
           <View style={styles.weekLegendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#D96D54' }]} />
-            <Text style={styles.weekLegendText}>High oxalates</Text>
+          <Text style={styles.weekLegendText}>{text.statisticsStatusHighOxalates}</Text>
           </View>
           <View style={styles.weekLegendItem}>
             <View style={[styles.legendDot, { backgroundColor: '#A3AAA6' }]} />
-            <Text style={styles.weekLegendText}>No entry</Text>
+          <Text style={styles.weekLegendText}>{text.statisticsStatusNoEntry}</Text>
           </View>
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Nutrition trends</Text>
+      <Text style={styles.sectionTitle}>{text.statisticsNutritionTrends}</Text>
       <TrendCard
         days={days}
         metric="vitaminC"
-        title="Vitamin C"
+        title={text.statisticsVitaminC}
         icon="nutrition-outline"
         unit="mg"
         targetMin={vitaminCMin}
         targetMax={vitaminCMax}
+        language={language}
+        text={text}
       />
       <TrendCard
         days={days}
         metric="calcium"
-        title="Calcium"
+        title={text.foodCalciumLabel}
         icon="fitness-outline"
         unit="mg"
         targetMin={calciumMin}
         targetMax={calciumMax}
+        language={language}
+        text={text}
       />
       <TrendCard
         days={days}
         metric="calciumPhosphorusRatio"
-        title="Calcium to phosphorus ratio"
+        title={text.statisticsCalciumPhosphorusRatio}
         icon="swap-horizontal-outline"
         unit="ratio"
         targetMin={1.3}
         targetMax={1.6}
+        language={language}
+        text={text}
       />
     </View>
   );

@@ -12,10 +12,14 @@ import { useAuthStore } from '../../store/authStore';
 import { useEffect, useState } from 'react';
 import { API_URL } from '../../constants/api';
 import { Ionicons } from '@expo/vector-icons';
+import { translations } from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 export default function SettingsScreen() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const [passwordChangedAt, setPasswordChangedAt] =
   useState<string | null>(null);
 
@@ -48,9 +52,11 @@ export default function SettingsScreen() {
     }
     }, [token]);
 
-    const formattedPasswordDate = passwordChangedAt
-    ? new Date(passwordChangedAt).toLocaleDateString('en-GB')
-    : 'Never';
+  const localizedPasswordDate = passwordChangedAt
+    ? new Date(passwordChangedAt).toLocaleDateString(
+        language === 'pl' ? 'pl-PL' : 'en-GB'
+      )
+    : text.settingsNever;
 
   return (
     <View style={styles.container}>
@@ -59,9 +65,9 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.pageTitle}>Settings</Text>
+          <Text style={styles.pageTitle}>{text.settingsTitle}</Text>
           <Text style={styles.pageSubtitle}>
-            Manage your account and app preferences
+            {text.settingsSubtitle}
           </Text>
         </View>
 
@@ -74,7 +80,7 @@ export default function SettingsScreen() {
 
           <View style={styles.profileInfo}>
             <Text style={styles.username}>
-              {user?.username || 'User'}
+              {user?.username || text.homeUserFallback}
             </Text>
 
             <Text style={styles.email}>
@@ -83,7 +89,7 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Account</Text>
+        <Text style={styles.sectionTitle}>{text.settingsAccountSection}</Text>
         <Pressable
           style={({ pressed }) => [
             styles.settingCard,
@@ -99,11 +105,14 @@ export default function SettingsScreen() {
 
           <View style={styles.settingContent}>
             <Text style={styles.settingTitle}>
-              Change username
+              {text.settingsChangeUsername}
             </Text>
 
             <Text style={styles.settingDescription}>
-              Current username: {user?.username}
+              {text.settingsCurrentUsername.replace(
+                '{username}',
+                user?.username || ''
+              )}
             </Text>
           </View>
         </Pressable>
@@ -122,16 +131,19 @@ export default function SettingsScreen() {
 
           <View style={styles.settingContent}>
             <Text style={styles.settingTitle}>
-              Change password
+              {text.settingsChangePassword}
             </Text>
 
             <Text style={styles.settingDescription}>
-              Last changed: {formattedPasswordDate}
+              {text.settingsLastChanged.replace(
+                '{date}',
+                localizedPasswordDate
+              )}
             </Text>
           </View>
         </Pressable>
 
-        <Text style={styles.sectionTitle}>App</Text>
+        <Text style={styles.sectionTitle}>{text.settingsAppSection}</Text>
         <Pressable
           style={({ pressed }) => [
             styles.settingCard,
@@ -149,11 +161,11 @@ export default function SettingsScreen() {
 
           <View style={styles.settingContent}>
             <Text style={styles.settingTitle}>
-              About CavyDiet
+              {text.settingsAboutCavyDiet}
             </Text>
 
             <Text style={styles.settingDescription}>
-              Version 1.0.0
+              {text.aboutVersion}
             </Text>
           </View>
 
@@ -164,7 +176,7 @@ export default function SettingsScreen() {
           />
         </Pressable>
 
-        <Text style={styles.sectionTitle}>Danger zone</Text>
+        <Text style={styles.sectionTitle}>{text.settingsDangerZone}</Text>
         <Pressable
           style={({ pressed }) => [
             styles.settingCard,
@@ -184,11 +196,11 @@ export default function SettingsScreen() {
 
           <View style={styles.settingContent}>
             <Text style={styles.deleteAccountTitle}>
-              Delete account
+              {text.settingsDeleteAccount}
             </Text>
 
             <Text style={styles.settingDescription}>
-              Permanently delete your account and data
+              {text.settingsDeleteAccountDescription}
             </Text>
           </View>
 

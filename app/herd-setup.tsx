@@ -7,9 +7,15 @@ import { API_URL } from '../constants/api';
 import { useHerdStore } from '../store/herdStore';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  localizeApiMessage,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 export default function HerdSetupScreen() {
-  
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
 
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
@@ -18,22 +24,22 @@ export default function HerdSetupScreen() {
 
   const handleCreateHerd = async () => {
     if (!user || !token) {
-      alert('User is not logged in');
+      alert(text.userNotLoggedIn);
       return;
     }
 
     if (!Number.isInteger(Number(herdSize))) {
-      alert('Herd size must be a whole number');
+      alert(text.herdSizeWholeNumber);
       return;
     }
 
     if (!herdSize || Number(herdSize) < 2) {
-      alert('Herd size must be at least 2');
+      alert(!herdSize ? text.herdSizeRequired : text.herdSizeAtLeastTwo);
       return;
     }
 
     if (Number(herdSize) > 15) {
-      alert('You can create up to 15 piggies in one herd only');
+      alert(text.herdSizeMaximum);
       return;
     }
 
@@ -52,7 +58,9 @@ export default function HerdSetupScreen() {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.message || 'Failed to create herd');
+        alert(
+          localizeApiMessage(data.message, language, text.herdCreateFailed)
+        );
         return;
       }
       setHerd(
@@ -61,7 +69,7 @@ export default function HerdSetupScreen() {
       );
       router.push('/piggy-setup');
     } catch (error) {
-      alert('Cannot connect to server');
+      alert(text.connectionFailed);
     }
   };
 
@@ -80,12 +88,12 @@ export default function HerdSetupScreen() {
     <View style={styles.section}>
       <View style={styles.stepRow}>
         <Text style={styles.stepLabel}>
-          HERD SETUP
+          {text.herdSetupStepLabel}
         </Text>
 
         <View style={styles.stepBadge}>
           <Text style={styles.stepBadgeText}>
-            STEP 1 OF 2
+            {text.stepOneOfTwo}
           </Text>
         </View>
       </View>
@@ -100,22 +108,21 @@ export default function HerdSetupScreen() {
         </View>
 
         <Text style={styles.title}>
-          Let&apos;s set up your herd
+          {text.herdSetupTitle}
         </Text>
 
         <Text style={styles.subtitle}>
-          Tell us how many guinea pigs live together.
-          You&apos;ll introduce each one on the next screen.
+          {text.herdSetupDescription}
         </Text>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.cardEyebrow}>
-          HERD SIZE
+          {text.herdSizeEyebrow}
         </Text>
 
         <Text style={styles.label}>
-          How many piggies are in your herd?
+          {text.herdSizeQuestion}
         </Text>
 
         <View style={styles.inputContainer}>
@@ -127,7 +134,7 @@ export default function HerdSetupScreen() {
 
           <TextInput
             style={styles.input}
-            placeholder="Example: 2"
+            placeholder={text.herdSizeExample}
             placeholderTextColor="#A4ACA6"
             keyboardType="numeric"
             value={herdSize}
@@ -144,7 +151,7 @@ export default function HerdSetupScreen() {
           />
 
           <Text style={styles.hintText}>
-            A herd can have between 2 and 15 piggies.
+            {text.herdSizeHint}
           </Text>
         </View>
 
@@ -162,7 +169,7 @@ export default function HerdSetupScreen() {
           />
 
           <Text style={styles.buttonText}>
-            Continue
+            {text.continueButton}
           </Text>
         </Pressable>
       </View>
@@ -178,11 +185,11 @@ export default function HerdSetupScreen() {
 
         <View style={styles.nextContent}>
           <Text style={styles.nextTitle}>
-            Next up
+            {text.nextUpTitle}
           </Text>
 
           <Text style={styles.nextDescription}>
-            Add a name, sex and current weight for each piggy.
+            {text.herdSetupNextDescription}
           </Text>
         </View>
       </View>

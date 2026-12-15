@@ -15,12 +15,19 @@ import { useAuthStore } from '../store/authStore';
 import { useHerdStore } from '../store/herdStore';
 import { Ionicons } from '@expo/vector-icons';
 import PasswordInput from '../components/PasswordInput';
+import { useLanguageStore } from '../store/languageStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../constants/translations';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const setAuth = useAuthStore((state) => state.setAuth);
   const setHerd = useHerdStore((state) => state.setHerd);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
 
 
 
@@ -48,7 +55,7 @@ export default function LoginScreen() {
           return;
         }
 
-        alert(data.message || 'Login failed');
+        alert(localizeAuthMessage(data.message, language, text.loginFailed));
         return;
       }
 
@@ -63,11 +70,17 @@ export default function LoginScreen() {
       const herds = await herdsResponse.json();
 
       if (!herdsResponse.ok) {
-        alert(herds.message || 'Failed to fetch herds');
+        alert(
+          localizeAuthMessage(
+            herds.message,
+            language,
+            text.fetchHerdsFailed
+          )
+        );
         return;
       }
 
-      alert('Login successful');
+      alert(text.loginSuccess);
 
       if (herds.length > 0) {
         setHerd(
@@ -81,8 +94,8 @@ export default function LoginScreen() {
       }
 
       router.push('/herd-setup');
-    } catch (error) {
-      alert('Cannot connect to server');
+    } catch {
+      alert(text.cannotConnect);
     }
   };
 
@@ -97,15 +110,15 @@ export default function LoginScreen() {
       
 
       <View style={styles.section}>
-        <Text style={styles.pageSubtitle}>Sign in to continue</Text>
+        <Text style={styles.pageSubtitle}>{text.loginSubtitle}</Text>
 
-          <Text style={styles.title}>Log in</Text>
+          <Text style={styles.title}>{text.loginTitle}</Text>
 
           <View style={styles.card}>
 
           <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>
-            Email
+            {text.emailLabel}
           </Text>
 
           <View style={styles.inputContainer}>
@@ -117,7 +130,7 @@ export default function LoginScreen() {
 
             <TextInput
               style={styles.input}
-              placeholder="guinapig@gmail.com"
+              placeholder={text.emailPlaceholder}
               placeholderTextColor="#A4ACA6"
               value={email}
               onChangeText={setEmail}
@@ -129,11 +142,11 @@ export default function LoginScreen() {
         </View>
 
           <Text style={styles.inputLabel}>
-            Password
+            {text.passwordLabel}
           </Text>
 
          <PasswordInput
-  placeholder="Enter your password"
+  placeholder={text.passwordPlaceholder}
   placeholderTextColor="#A4ACA6"
   value={password}
   onChangeText={setPassword}
@@ -146,7 +159,7 @@ export default function LoginScreen() {
             accessibilityRole="button"
           >
             <Text style={styles.forgotPasswordText}>
-              Forgot password?
+              {text.forgotPassword}
             </Text>
           </Pressable>
 
@@ -164,14 +177,14 @@ export default function LoginScreen() {
             />
 
             <Text style={styles.buttonText}>
-              Login
+              {text.loginButton}
             </Text>
           </Pressable>
             <View style={styles.authLinkContainer}>
-            <Text style={styles.authLinkText}>Don't have an account?</Text>
+            <Text style={styles.authLinkText}>{text.noAccount}</Text>
 
             <Pressable onPress={() => router.push('/register')}>
-              <Text style={styles.authLink}>Sign up</Text>
+              <Text style={styles.authLink}>{text.signUp}</Text>
             </Pressable>
           </View>
         </View>

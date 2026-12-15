@@ -7,9 +7,16 @@ import { API_URL } from '../constants/api';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthStore } from '../store/authStore';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  localizeApiMessage,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 export default function PiggySetupScreen() {
-  
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+
   const logout = useAuthStore((state) => state.logout);
   const resetHerd = useHerdStore((state) => state.resetHerd);
   const token = useAuthStore((state) => state.token);
@@ -64,39 +71,39 @@ useEffect(() => {
       : currentHerdId;
 
    if (!targetHerdId || !token) {
-      alert('Authentication failed');
+      alert(text.authenticationFailed);
       return;
     }
 
     if (isEditMode && !piggyId) {
-      alert('Piggy was not found');
+      alert(text.piggyNotFound);
       return;
     }
 
     if (!name.trim()) {
-      alert('Name is required');
+      alert(text.piggyNameRequired);
       return;
     }
 
     if (!isEditMode) {
       if (!weight.trim()) {
-        alert('Weight is required');
+        alert(text.piggyWeightRequired);
         return;
       }
 
       if (!Number.isInteger(Number(weight))) {
-        alert('Weight must be a whole number');
+        alert(text.piggyWeightWholeNumber);
         return;
       }
 
       if (Number(weight) < 1) {
-        alert('Weight must be greater than 0');
+        alert(text.piggyWeightGreaterThanZero);
         return;
       }
     }
 
      if (name.trim().length > 30) {
-      alert('Name must be 30 characters or less');
+      alert(text.piggyNameMaximum);
       return;
     }
 
@@ -117,11 +124,13 @@ useEffect(() => {
         const data = await response.json();
 
         if (!response.ok) {
-          alert(data.message || 'Failed to update piggy');
+          alert(
+            localizeApiMessage(data.message, language, text.piggyUpdateFailed)
+          );
           return;
         }
 
-        alert('Piggy updated');
+        alert(text.piggyUpdated);
 
         router.replace({
           pathname: '/herd-details/[id]',
@@ -133,7 +142,7 @@ useEffect(() => {
 
         return;
       } catch (error) {
-        alert('Cannot connect to server');
+        alert(text.connectionFailed);
         return;
       }
     }
@@ -156,7 +165,9 @@ useEffect(() => {
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.message || 'Failed to save piggy');
+        alert(
+          localizeApiMessage(data.message, language, text.piggySaveFailed)
+        );
         return;
       }
 
@@ -165,7 +176,7 @@ useEffect(() => {
       const nextPiggyNumber = createdPiggiesCount + 1;
 
       if (isAddMode) {
-        alert('Piggy added');
+        alert(text.piggyAdded);
         router.replace({
         pathname: '/herd-details/[id]',
         params: {
@@ -177,7 +188,7 @@ useEffect(() => {
       }
 
       if (nextPiggyNumber >= herdSize) {
-        alert('All piggies saved');
+        alert(text.allPiggiesSaved);
 
         router.replace('/home');
 
@@ -188,7 +199,7 @@ useEffect(() => {
       setWeight('');
       setSex('unknown');
     } catch (error) {
-      alert('Cannot connect to server');
+      alert(text.connectionFailed);
     }
   };
 
@@ -202,28 +213,28 @@ useEffect(() => {
 }%` as `${number}%`;
 
 const headerLabel = isEditMode
-  ? 'PIGGY PROFILE'
+  ? text.piggyProfileHeader
   : isAddMode
-    ? 'ADD TO HERD'
-    : 'HERD SETUP';
+    ? text.addToHerdHeader
+    : text.herdSetupHeader;
 
 const headerBadge = isEditMode
-  ? 'EDIT'
+  ? text.editBadge
   : isAddMode
-    ? `HERD ${herdNumber || '?'}`
-    : 'STEP 2 OF 2';
+    ? text.herdBadge.replace('{number}', herdNumber || '?')
+    : text.stepTwoOfTwo;
 
 const heroTitle = isEditMode
-  ? 'Update piggy profile'
+  ? text.updatePiggyProfileTitle
   : isAddMode
-    ? 'Meet the newest member'
-    : 'Introduce your piggies';
+    ? text.newestHerdMemberTitle
+    : text.introducePiggiesTitle;
 
 const heroDescription = isEditMode
-  ? 'Update the details below and save your changes.'
+  ? text.updatePiggyProfileDescription
   : isAddMode
-    ? 'Add some basic information about your new herd member.'
-    : 'Add the basics for each piggy. You can update their profiles later.';
+    ? text.addHerdMemberDescription
+    : text.introducePiggiesDescription;
 
 
   return (
@@ -278,11 +289,13 @@ const heroDescription = isEditMode
         <View style={styles.progressCard}>
           <View style={styles.progressHeader}>
             <Text style={styles.progressLabel}>
-              Herd progress
+              {text.herdProgressLabel}
             </Text>
 
             <Text style={styles.progressValue}>
-              Piggy {currentPiggyNumber} of {herdSize}
+              {text.piggyProgressLabel
+                .replace('{current}', String(currentPiggyNumber))
+                .replace('{total}', String(herdSize))}
             </Text>
           </View>
 
@@ -299,18 +312,18 @@ const heroDescription = isEditMode
 
       <View style={styles.card}>
         <Text style={styles.cardEyebrow}>
-          PIGGY DETAILS
+          {text.piggyDetailsEyebrow}
         </Text>
 
         <Text style={styles.cardTitle}>
           {isEditMode
-            ? 'Edit details'
-            : 'Tell us about this piggy'}
+            ? text.editPiggyDetailsTitle
+            : text.tellAboutPiggyTitle}
         </Text>
 
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>
-            Name
+            {text.piggyNameLabel}
           </Text>
 
           <View style={styles.inputContainer}>
@@ -322,7 +335,7 @@ const heroDescription = isEditMode
 
             <TextInput
               style={styles.input}
-              placeholder="Enter piggy name"
+              placeholder={text.piggyNamePlaceholder}
               placeholderTextColor="#A4ACA6"
               value={name}
               onChangeText={setName}
@@ -334,7 +347,7 @@ const heroDescription = isEditMode
 
         <View style={styles.inputGroup}>
           <Text style={styles.inputLabel}>
-            Current weight
+            {text.currentWeightTitle}
           </Text>
 
           {isEditMode ? (
@@ -356,7 +369,7 @@ const heroDescription = isEditMode
                 </Text>
 
                 <Text style={styles.readOnlyHint}>
-                  Update weight through Health Checks
+                  {text.updateWeightThroughHealthChecks}
                 </Text>
               </View>
 
@@ -376,7 +389,7 @@ const heroDescription = isEditMode
 
               <TextInput
                 style={styles.input}
-                placeholder="Example: 900"
+                placeholder={text.weightExample}
                 placeholderTextColor="#A4ACA6"
                 keyboardType="numeric"
                 value={weight}
@@ -391,7 +404,7 @@ const heroDescription = isEditMode
         </View>
 
         <Text style={styles.inputLabel}>
-          Sex
+          {text.sexLabel}
         </Text>
 
         <View style={styles.sexOptions}>
@@ -420,7 +433,7 @@ const heroDescription = isEditMode
                   styles.selectedSexButtonText,
               ]}
             >
-              Boar
+              {text.sexBoar}
             </Text>
           </Pressable>
 
@@ -449,7 +462,7 @@ const heroDescription = isEditMode
                   styles.selectedSexButtonText,
               ]}
             >
-              Sow
+              {text.sexSow}
             </Text>
           </Pressable>
 
@@ -478,7 +491,7 @@ const heroDescription = isEditMode
                   styles.selectedSexButtonText,
               ]}
             >
-              Unknown
+              {text.sexUnknown}
             </Text>
           </Pressable>
         </View>
@@ -502,8 +515,8 @@ const heroDescription = isEditMode
 
           <Text style={styles.buttonText}>
             {isEditMode
-              ? 'Save changes'
-              : 'Save Piggy'}
+              ? text.saveChangesButton
+              : text.savePiggyButton}
           </Text>
         </Pressable>
       </View>
@@ -519,12 +532,11 @@ const heroDescription = isEditMode
 
         <View style={styles.noteContent}>
           <Text style={styles.noteTitle}>
-            Profiles stay editable
+            {text.profilesStayEditableTitle}
           </Text>
 
           <Text style={styles.noteDescription}>
-            You can update names, weight and other details
-            later from Your Herds.
+            {text.profilesStayEditableDescription}
           </Text>
         </View>
       </View>

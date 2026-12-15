@@ -5,6 +5,11 @@ import { commonStyles, colors } from '../../constants/styles';
 import { API_URL } from '../../constants/api';
 import { useAuthStore } from '../../store/authStore';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  localizeApiMessage,
+  translations,
+} from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 interface Piggy {
   id: number;
@@ -24,6 +29,8 @@ const MAX_PIGGIES_PER_HERD = 15;
 const MIN_PIGGIES_PER_HERD = 2;
 
 export default function HerdDetailsScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const { id, herdNumber } = useLocalSearchParams();
 
   const [herd, setHerd] = useState<Herd | null>(null);
@@ -41,24 +48,26 @@ export default function HerdDetailsScreen() {
         const data = await response.json();
 
         if (!response.ok) {
-          setErrorMessage(data.message || 'Failed to fetch herd');
+          setErrorMessage(
+            localizeApiMessage(data.message, language, text.herdFetchFailedDetails)
+          );
           return;
         }
 
         setHerd(data);
       } catch (error) {
-        setErrorMessage('Cannot connect to server');
+        setErrorMessage(text.connectionFailed);
       }
     };
 
     fetchHerd();
-  }, [id, token]);
+  }, [id, token, language]);
 
   if (errorMessage) {
     return (
       <View style={commonStyles.container}>
         <View style={commonStyles.card}>
-          <Text style={styles.title}>Something went wrong</Text>
+          <Text style={styles.title}>{text.somethingWentWrong}</Text>
           <Text style={styles.text}>{errorMessage}</Text>
         </View>
       </View>
@@ -68,7 +77,7 @@ export default function HerdDetailsScreen() {
   if (!herd) {
     return (
       <View style={commonStyles.container}>
-        <Text style={styles.loadingText}>Loading herd...</Text>
+        <Text style={styles.loadingText}>{text.loadingHerd}</Text>
       </View>
     );
   }
@@ -81,15 +90,15 @@ export default function HerdDetailsScreen() {
 
   const handleDeletePiggy = (piggyId: number) => {
     Alert.alert(
-      'Delete piggy',
-      'Are you sure you want to delete this piggy?',
+      text.deletePiggyTitle,
+      text.deletePiggyConfirmation,
       [
         {
-          text: 'Cancel',
+          text: text.cancelButton,
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: text.deleteButton,
           style: 'destructive',
           onPress: () => deletePiggy(piggyId),
         },
@@ -100,7 +109,7 @@ export default function HerdDetailsScreen() {
  const deletePiggy = async (piggyId: number) => {
 
   if (!token) {
-    alert('Authentication failed');
+    alert(text.authenticationFailed);
     return;
   }
 
@@ -117,7 +126,9 @@ export default function HerdDetailsScreen() {
     const data = await response.json();
 
     if (!response.ok) {
-      alert(data.message || 'Failed to delete piggy');
+      alert(
+        localizeApiMessage(data.message, language, text.piggyDeleteFailed)
+      );
       return;
     }
 
@@ -130,31 +141,44 @@ export default function HerdDetailsScreen() {
       const updatedHerd = await updatedResponse.json();
 
       if (!updatedResponse.ok) {
-        alert(updatedHerd.message || 'Failed to refresh herd');
+        alert(
+          localizeApiMessage(
+            updatedHerd.message,
+            language,
+            text.herdRefreshFailed
+          )
+        );
         return;
       }
 
       setHerd(updatedHerd);
   } catch (error) {
-    alert('Cannot connect to server');
+    alert(text.connectionFailed);
   }
 };
 
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.section}>
-      <Text style={styles.pageTitle}>Herd Details</Text>
+      <Text style={styles.pageTitle}>{text.herdDetailsTitle}</Text>
 
       <View style={styles.card}>
-        <Text style={styles.title}>Herd #{herdNumber}</Text>
+        <Text style={styles.title}>
+          {text.herdDetailsNumber.replace('{number}', String(herdNumber))}
+        </Text>
 
         <Text style={styles.text}>
-          Piggies in herd: {piggiesCount} / {MAX_PIGGIES_PER_HERD}
+          {text.piggiesInHerd
+            .replace('{count}', String(piggiesCount))
+            .replace('{max}', String(MAX_PIGGIES_PER_HERD))}
         </Text>
 
         {isSetupIncomplete && (
           <Text style={styles.warningText}>
-            Setup incomplete: add {missingPiggiesCount} more piggies.
+            {(missingPiggiesCount === 1
+              ? text.herdSetupIncompleteOne
+              : text.herdSetupIncompleteFew
+            ).replace('{count}', String(missingPiggiesCount))}
           </Text>
         )}
 
@@ -168,7 +192,12 @@ export default function HerdDetailsScreen() {
               </Text>
 
               <Text style={styles.piggyDetails}>
-                {piggy.sex} • {piggy.weight_g} g
+                {(piggy.sex === 'boar'
+                  ? text.sexBoar
+                  : piggy.sex === 'sow'
+                    ? text.sexSow
+                    : text.sexUnknown)}{' '}
+                • {piggy.weight_g} g
               </Text>
             </View>
 
@@ -190,14 +219,14 @@ export default function HerdDetailsScreen() {
                   })
                 }
               >
-                <Text style={styles.editButtonText}>Edit</Text>
+                <Text style={styles.editButtonText}>{text.editButton}</Text>
               </Pressable>
 
               <Pressable
                 style={styles.deleteButton}
                 onPress={() => handleDeletePiggy(piggy.id)}
               >
-                <Text style={styles.deleteButtonText}>Delete</Text>
+                <Text style={styles.deleteButtonText}>{text.deleteButton}</Text>
               </Pressable>
             </View>
           </View>
@@ -229,10 +258,10 @@ export default function HerdDetailsScreen() {
 
           <Text style={styles.buttonText}>
             {isHerdFull
-              ? 'Herd is full'
+              ? text.herdIsFull
               : isSetupIncomplete
-                ? 'Continue setup'
-                : 'Add Piggy'}
+                ? text.continueHerdSetup
+                : text.addPiggyButton}
           </Text>
         </Pressable>
       </View>

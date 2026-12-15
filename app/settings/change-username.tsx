@@ -15,8 +15,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { API_URL } from '../../constants/api';
 import { colors } from '../../constants/styles';
 import { useAuthStore } from '../../store/authStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 export default function ChangeUsernameScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const updateUsername = useAuthStore(
@@ -31,24 +38,24 @@ export default function ChangeUsernameScreen() {
 
     if (!trimmedUsername) {
       Alert.alert(
-        'Missing information',
-        'Please enter a new username.'
+        text.missingInformation,
+        text.usernameEnterNewMessage
       );
       return;
     }
 
     if (trimmedUsername.length < 3) {
       Alert.alert(
-        'Username too short',
-        'Username must be at least 3 characters long.'
+        text.usernameTooShortTitle,
+        text.usernameTooShort
       );
       return;
     }
 
     if (trimmedUsername.length > 50) {
       Alert.alert(
-        'Username too long',
-        'Username cannot exceed 50 characters.'
+        text.usernameTooLongTitle,
+        text.usernameTooLongMessage
       );
       return;
     }
@@ -58,16 +65,16 @@ export default function ChangeUsernameScreen() {
       user?.username.trim().toLowerCase()
     ) {
       Alert.alert(
-        'Username unchanged',
-        'Please enter a different username.'
+        text.usernameUnchangedTitle,
+        text.usernameDifferentMessage
       );
       return;
     }
 
     if (!token) {
       Alert.alert(
-        'Session expired',
-        'Please log in again.'
+        text.sessionExpiredTitle,
+        text.loginAgainMessage
       );
       return;
     }
@@ -93,18 +100,18 @@ export default function ChangeUsernameScreen() {
 
       if (!response.ok) {
         throw new Error(
-          data.message || 'Failed to change username'
+          data.message || text.usernameUpdateFallback
         );
       }
 
       updateUsername(data.username);
 
       Alert.alert(
-        'Username updated',
-        'Your username has been changed successfully.',
+        text.usernameUpdatedTitle,
+        text.usernameUpdatedMessage,
         [
           {
-            text: 'Done',
+            text: text.doneButton,
             onPress: () => router.back(),
           },
         ]
@@ -113,11 +120,15 @@ export default function ChangeUsernameScreen() {
       const message =
         error instanceof Error
           ? error.message
-          : 'Something went wrong';
+          : text.genericError;
 
       Alert.alert(
-        'Unable to change username',
-        message
+        text.usernameUnableTitle,
+        localizeAuthMessage(
+          message,
+          language,
+          text.usernameUpdateFallback
+        )
       );
     } finally {
       setIsLoading(false);
@@ -149,23 +160,23 @@ export default function ChangeUsernameScreen() {
 
           <View style={styles.headerText}>
             <Text style={styles.title}>
-              Change username
+              {text.usernameScreenTitle}
             </Text>
 
             <Text style={styles.subtitle}>
-              Update how your name appears in CavyDiet
+              {text.usernameScreenSubtitle}
             </Text>
           </View>
         </View>
 
         <Text style={styles.sectionTitle}>
-          USERNAME DETAILS
+          {text.usernameSectionTitle}
         </Text>
 
         <View style={styles.formCard}>
           <View style={styles.inputGroupLast}>
             <Text style={styles.inputLabel}>
-              New username
+              {text.usernameNewLabel}
             </Text>
 
             <View style={styles.inputContainer}>
@@ -181,8 +192,11 @@ export default function ChangeUsernameScreen() {
                 onChangeText={setNewUsername}
                 placeholder={
                   user?.username
-                    ? `Current: ${user.username}`
-                    : 'Enter new username'
+                    ? text.usernameCurrentPlaceholder.replace(
+                        '{username}',
+                        user.username
+                      )
+                    : text.usernameNewPlaceholder
                 }
                 placeholderTextColor="#A4ACA6"
                 autoCapitalize="none"
@@ -213,8 +227,8 @@ export default function ChangeUsernameScreen() {
 
           <Text style={styles.buttonText}>
             {isLoading
-              ? 'Updating username...'
-              : 'Update username'}
+              ? text.usernameUpdating
+              : text.usernameUpdateButton}
           </Text>
         </Pressable>
       </ScrollView>

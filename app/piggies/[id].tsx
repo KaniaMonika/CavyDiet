@@ -16,6 +16,11 @@ import { useAuthStore } from '../../store/authStore';
 import { colors } from '../../constants/styles';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  localizeApiMessage,
+  translations,
+} from '../../constants/translations';
+import { useLanguageStore } from '../../store/languageStore';
 
 type Piggy = {
   id: number;
@@ -36,6 +41,8 @@ type HealthCheck = {
 };
 
 export default function PiggyProfileScreen() {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const { id, name } = useLocalSearchParams<{
     id: string;
     name: string;
@@ -53,19 +60,19 @@ export default function PiggyProfileScreen() {
 
   const handleAddPicture = () => {
   Alert.alert(
-    'Add picture',
-    'Choose picture source',
+    text.addPictureButton,
+    text.choosePictureSourceTitle,
     [
       {
-        text: 'Camera',
+        text: text.cameraOption,
         onPress: openCamera,
       },
       {
-        text: 'Gallery',
+        text: text.galleryOption,
         onPress: openGallery,
       },
       {
-        text: 'Cancel',
+        text: text.cancelButton,
         style: 'cancel',
       },
     ]
@@ -78,8 +85,8 @@ const openCamera = async () => {
 
   if (!permission.granted) {
     Alert.alert(
-      'Permission required',
-      'Camera permission is required to take a picture.'
+      text.permissionRequiredTitle,
+      text.cameraPermissionMessage
     );
     return;
   }
@@ -105,8 +112,8 @@ const openGallery = async () => {
 
   if (!permission.granted) {
     Alert.alert(
-      'Permission required',
-      'Gallery permission is required to choose a picture.'
+      text.permissionRequiredTitle,
+      text.galleryPermissionMessage
     );
     return;
   }
@@ -163,18 +170,20 @@ const uploadPiggyImage = async (uri: string) => {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || 'Failed to upload image');
+      throw new Error(
+        localizeApiMessage(data.message, language, text.failedUploadImage)
+      );
     }
 
     console.log('Uploaded image:', data);
     await fetchPiggy();
-    alert('Image uploaded!');
+    alert(text.imageUploaded);
   } catch (error) {
-    alert(
-      error instanceof Error
-        ? error.message
-        : 'Something went wrong'
-    );
+    alert(localizeApiMessage(
+      error instanceof Error ? error.message : text.genericError,
+      language,
+      text.genericError
+    ));
   }
 };
 
@@ -195,7 +204,9 @@ const uploadPiggyImage = async (uri: string) => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch piggy');
+        throw new Error(
+          localizeApiMessage(data.message, language, text.piggyFetchFailed)
+        );
       }
 
       setPiggy(data);
@@ -211,9 +222,11 @@ if (data.photo_url) {
 }
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Something went wrong'
+        localizeApiMessage(
+          error instanceof Error ? error.message : text.genericError,
+          language,
+          text.genericError
+        )
       );
     } finally {
       setLoading(false);
@@ -235,7 +248,11 @@ if (data.photo_url) {
 
       if (!response.ok) {
         throw new Error(
-          data.message || 'Failed to fetch health checks'
+          localizeApiMessage(
+            data.message,
+            language,
+            text.failedFetchHealthChecks
+          )
         );
       }
 
@@ -249,12 +266,12 @@ if (data.photo_url) {
     const parsedWeight = Number(weight);
 
     if (!weight.trim()) {
-      alert('Please enter weight.');
+      alert(text.enterWeight);
       return;
     }
 
     if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
-      alert('Please enter a valid weight.');
+      alert(text.validWeight);
       return;
     }
 
@@ -278,7 +295,11 @@ if (data.photo_url) {
 
       if (!response.ok) {
         throw new Error(
-          data.message || 'Failed to save health check'
+          localizeApiMessage(
+            data.message,
+            language,
+            text.failedSaveHealthCheck
+          )
         );
       }
 
@@ -290,13 +311,13 @@ if (data.photo_url) {
         fetchPiggy(),
       ]);
 
-      alert('Health check saved!');
+      alert(text.healthCheckSaved);
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : 'Something went wrong'
-      );
+      alert(localizeApiMessage(
+        error instanceof Error ? error.message : text.genericError,
+        language,
+        text.genericError
+      ));
     }
   };
 
@@ -305,7 +326,7 @@ if (data.photo_url) {
       fetchPiggy();
       fetchHealthChecks();
     }
-  }, [id, token]);
+  }, [id, token, language]);
 
   if (loading) {
     return (
@@ -319,7 +340,7 @@ if (data.photo_url) {
     return (
       <View style={styles.centerContainer}>
         <Text style={styles.errorText}>
-          {errorMessage || 'Piggy not found'}
+          {errorMessage || text.piggyNotFound}
         </Text>
       </View>
     );
@@ -353,13 +374,13 @@ if (data.photo_url) {
         ) : (
             <>
             <Text style={styles.pictureIcon}>🐹</Text>
-            <Text style={styles.pictureText}>Add picture</Text>
+            <Text style={styles.pictureText}>{text.addPictureButton}</Text>
             </>
         )}
         </Pressable>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Current weight</Text>
+        <Text style={styles.sectionTitle}>{text.currentWeightTitle}</Text>
 
         <View style={styles.card}>
         <Text style={styles.weightValue}>
@@ -370,27 +391,27 @@ if (data.photo_url) {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Health Check</Text>
+        <Text style={styles.sectionTitle}>{text.healthCheckTitle}</Text>
 
         <View style={styles.card}>
-        <Text style={styles.label}>Weight</Text>
+        <Text style={styles.label}>{text.weightLabel}</Text>
 
         <TextInput
             style={styles.input}
             value={weight}
             onChangeText={setWeight}
-            placeholder="Weight in grams"
+            placeholder={text.weightInGramsPlaceholder}
             placeholderTextColor="#888"
             keyboardType="numeric"
         />
 
-        <Text style={styles.label}>Concerns</Text>
+        <Text style={styles.label}>{text.concernsLabel}</Text>
 
         <TextInput
             style={[styles.input, styles.concernsInput]}
             value={concerns}
             onChangeText={setConcerns}
-            placeholder="Optional health concerns"
+            placeholder={text.optionalHealthConcernsPlaceholder}
             placeholderTextColor="#888"
             multiline
             textAlignVertical="top"
@@ -410,19 +431,19 @@ if (data.photo_url) {
           />
 
           <Text style={styles.buttonText}>
-            Save
+            {text.saveHealthCheckButton}
           </Text>
         </Pressable>
         </View>
       </View>
 
       <View style={styles.section}>
-  <Text style={styles.sectionTitle}>Health History</Text>
+  <Text style={styles.sectionTitle}>{text.healthHistoryTitle}</Text>
 
   {healthChecks.length === 0 ? (
     <View style={styles.card}>
       <Text style={styles.cardText}>
-        No health checks yet.
+        {text.noHealthChecks}
       </Text>
     </View>
         ) : (
@@ -437,12 +458,14 @@ if (data.photo_url) {
                 </Text>
 
                 <Text style={styles.historyDate}>
-                    {new Date(check.check_date).toLocaleDateString()}
+                    {new Date(check.check_date).toLocaleDateString(
+                      language === 'pl' ? 'pl-PL' : 'en-GB'
+                    )}
                 </Text>
                 </View>
 
                 <Text style={styles.historyConcern}>
-                {check.concerns || 'No concerns'}
+                {check.concerns || text.noConcerns}
                 </Text>
             </View>
             ))

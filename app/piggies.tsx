@@ -5,6 +5,11 @@ import { API_URL } from '../constants/api';
 import { useAuthStore } from '../store/authStore';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
+import {
+  localizeApiMessage,
+  translations,
+} from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 type Piggy = {
   id: number;
@@ -20,6 +25,8 @@ type Piggy = {
 
 export default function PiggiesScreen() {
   const token = useAuthStore((state) => state.token);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const pathname = usePathname();
   const [piggies, setPiggies] = useState<Piggy[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +57,9 @@ export default function PiggiesScreen() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || 'Failed to load piggies');
+          throw new Error(
+            localizeApiMessage(data.message, language, text.failedLoadPiggies)
+          );
         }
 
         setPiggies(data);
@@ -60,7 +69,7 @@ export default function PiggiesScreen() {
         setErrorMessage(
           error instanceof Error
             ? error.message
-            : 'Failed to load piggies'
+            : text.failedLoadPiggies
         );
       } finally {
         setLoading(false);
@@ -74,9 +83,9 @@ export default function PiggiesScreen() {
     fetchPiggies();
   } else if (!token) {
     setLoading(false);
-    setErrorMessage('You are not logged in');
+    setErrorMessage(text.notLoggedIn);
   }
-}, [pathname, token]);
+}, [pathname, token, language]);
 
   return (
     <FlatList
@@ -87,10 +96,10 @@ export default function PiggiesScreen() {
       columnWrapperStyle={styles.row}
       ListHeaderComponent={
         <View style={styles.header}>
-          <Text style={styles.pageTitle}>Your Piggies</Text>
+          <Text style={styles.pageTitle}>{text.yourPiggiesTitle}</Text>
 
           <Text style={styles.pageSubtitle}>
-            Choose a piggy to view its profile
+            {text.yourPiggiesSubtitle}
           </Text>
         </View>
       }
@@ -116,10 +125,19 @@ export default function PiggiesScreen() {
           </Text>
 
           <Text style={styles.herdName}>
-            {item.herd_name}
+            {(() => {
+              const herdNumber = item.herd_name.match(/^Herd\s+(\d+)$/)?.[1];
+              return herdNumber
+                ? text.herdNameLabel.replace('{number}', herdNumber)
+                : item.herd_name;
+            })()}
           </Text>
           <Text style={styles.herdName}>
-            {item.sex}
+            {item.sex === 'boar'
+              ? text.sexBoar
+              : item.sex === 'sow'
+                ? text.sexSow
+                : text.sexUnknown}
           </Text>
         </Pressable>
       )}

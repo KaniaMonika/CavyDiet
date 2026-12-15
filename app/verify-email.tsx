@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -12,6 +12,11 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 
 import { API_URL } from '../constants/api';
 import { colors } from '../constants/styles';
+import { useLanguageStore } from '../store/languageStore';
+import {
+  localizeAuthMessage,
+  translations,
+} from '../constants/translations';
 
 export default function VerifyEmailScreen() {
   const params = useLocalSearchParams<{
@@ -24,18 +29,22 @@ export default function VerifyEmailScreen() {
   const emailSent = Array.isArray(params.emailSent)
     ? params.emailSent[0]
     : params.emailSent;
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const [code, setCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [statusMessage, setStatusMessage] = useState(
-    emailSent === '0'
-      ? 'Your account was created, but the code could not be sent. Try resending it.'
-      : ''
-  );
+  const [statusMessage, setStatusMessage] = useState('');
+
+  useEffect(() => {
+    if (emailSent === '0') {
+      setStatusMessage(text.accountCreatedEmailFailed);
+    }
+  }, [emailSent, text.accountCreatedEmailFailed]);
 
   const handleVerify = async () => {
     if (!/^\d{6}$/.test(code.trim())) {
-      setStatusMessage('Enter the six-digit code from your email.');
+      setStatusMessage(text.verifyCodePrompt);
       return;
     }
 
@@ -51,14 +60,20 @@ export default function VerifyEmailScreen() {
       const data = await response.json();
 
       if (!response.ok) {
-        setStatusMessage(data.message || 'Could not verify this email address.');
+        setStatusMessage(
+          localizeAuthMessage(
+            data.message,
+            language,
+            text.verifyEmailFailed
+          )
+        );
         return;
       }
 
-      alert('Email verified. You can now sign in.');
+      alert(text.emailVerified);
       router.replace('/login');
-    } catch (error) {
-      setStatusMessage('Cannot connect to the server. Please try again.');
+    } catch {
+      setStatusMessage(text.cannotConnectTryAgain);
     } finally {
       setIsVerifying(false);
     }
@@ -66,7 +81,7 @@ export default function VerifyEmailScreen() {
 
   const handleResend = async () => {
     if (!email) {
-      setStatusMessage('Email address is missing. Return to registration and try again.');
+      setStatusMessage(text.emailMissing);
       return;
     }
 
@@ -82,13 +97,19 @@ export default function VerifyEmailScreen() {
       const data = await response.json();
 
       if (!response.ok) {
-        setStatusMessage(data.message || 'Could not resend the code. Please try again later.');
+        setStatusMessage(
+          localizeAuthMessage(
+            data.message,
+            language,
+            text.resendCodeFailed
+          )
+        );
         return;
       }
 
-      setStatusMessage('If this account needs verification, a new code has been sent.');
-    } catch (error) {
-      setStatusMessage('Cannot connect to the server. Please try again.');
+      setStatusMessage(text.verificationCodeSent);
+    } catch {
+      setStatusMessage(text.cannotConnectTryAgain);
     } finally {
       setIsResending(false);
     }
@@ -103,8 +124,8 @@ export default function VerifyEmailScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.section}>
-        <Text style={styles.pageSubtitle}>One last step</Text>
-        <Text style={styles.title}>Verify your email</Text>
+        <Text style={styles.pageSubtitle}>{text.oneLastStep}</Text>
+        <Text style={styles.title}>{text.verifyEmail}</Text>
 
         <View style={styles.card}>
           <View style={styles.iconContainer}>
@@ -112,9 +133,9 @@ export default function VerifyEmailScreen() {
           </View>
 
           <Text style={styles.description}>
-            Enter the six-digit code we sent to:
+            {text.verifyCodeDescription}
           </Text>
-          <Text style={styles.email}>{email || 'your email address'}</Text>
+          <Text style={styles.email}>{email || text.yourEmailAddress}</Text>
 
           <TextInput
             style={styles.codeInput}
@@ -126,7 +147,7 @@ export default function VerifyEmailScreen() {
             textContentType="oneTimeCode"
             maxLength={6}
             autoFocus
-            accessibilityLabel="Six-digit email verification code"
+            accessibilityLabel={text.verificationCodeAccessibility}
           />
 
           {statusMessage ? (
@@ -144,7 +165,7 @@ export default function VerifyEmailScreen() {
           >
             <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
             <Text style={styles.buttonText}>
-              {isVerifying ? 'Verifying...' : 'Verify email'}
+              {isVerifying ? text.verifying : text.verifyButton}
             </Text>
           </Pressable>
 
@@ -154,12 +175,12 @@ export default function VerifyEmailScreen() {
             disabled={isResending}
           >
             <Text style={styles.secondaryButtonText}>
-              {isResending ? 'Sending...' : 'Resend code'}
+              {isResending ? text.sending : text.resendCode}
             </Text>
           </Pressable>
 
           <Pressable onPress={() => router.replace('/register')}>
-            <Text style={styles.backLink}>Back to registration</Text>
+            <Text style={styles.backLink}>{text.backToRegistration}</Text>
           </Pressable>
         </View>
       </View>

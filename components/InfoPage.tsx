@@ -41,8 +41,11 @@ export default function InfoPage({
     // Short standalone section names
     const sectionNames = [
       'Email',
+      'Adres e-mail',
       'Data Requests',
+      'Prośby dotyczące danych',
       'Response Time',
+      'Czas odpowiedzi',
       'Still need help?',
     ];
 

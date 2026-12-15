@@ -15,7 +15,9 @@ import { useAuthStore } from '../store/authStore';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { API_URL } from '../constants/api';
-import { tips } from '../constants/tips';
+import { tips, tipsPl } from '../constants/tips';
+import { useLanguageStore } from '../store/languageStore';
+import { translations } from '../constants/translations';
 
 type PiggySummary = {
   id: number;
@@ -74,9 +76,21 @@ function QuickAction({
 export default function HomeScreen() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
-
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const [herdsCount, setHerdsCount] = useState(0);
   const [piggiesCount, setPiggiesCount] = useState(0);
+  const herdsCountLabel = language === 'pl'
+    ? herdsCount === 1
+      ? text.homeHerdCount
+      : herdsCount % 10 >= 2 &&
+          herdsCount % 10 <= 4 &&
+          (herdsCount % 100 < 12 || herdsCount % 100 > 14)
+        ? text.homeHerdsCount
+        : text.homeHerdsCountMany
+    : herdsCount === 1
+      ? text.homeHerdCount
+      : text.homeHerdsCount;
 
   const [isSummaryLoading, setIsSummaryLoading] =
   useState(true);
@@ -87,7 +101,9 @@ export default function HomeScreen() {
   const [randomTipIndex] = useState(() =>
     Math.floor(Math.random() * tips.length)
   );
-  const currentTip = tips[randomTipIndex];
+  const currentTip = language === 'pl'
+    ? tipsPl[randomTipIndex]
+    : tips[randomTipIndex];
 
   const fetchHomeSummary = async () => {
   if (!token) {
@@ -153,11 +169,11 @@ export default function HomeScreen() {
     >
       <View style={styles.header}>
         <Text style={styles.greeting}>
-          Hi {user?.username || 'User'} 👋
+          {text.navGreeting} {user?.username || text.homeUserFallback} 👋
         </Text>
 
         <Text style={styles.welcomeText}>
-          Welcome back to CavyDiet
+          {text.homeWelcome}
         </Text>
       </View>
 
@@ -170,7 +186,7 @@ export default function HomeScreen() {
       />
 
       <Text style={styles.summaryLoadingText}>
-        Loading your cavy family...
+        {text.homeLoadingSummary}
       </Text>
     </View>
   ) : (
@@ -215,7 +231,7 @@ export default function HomeScreen() {
 
       <View style={styles.summaryContent}>
         <Text style={styles.summaryTitle}>
-          Your Cavy Family
+          {text.homeFamily}
         </Text>
 
         <View style={styles.summaryStats}>
@@ -225,7 +241,7 @@ export default function HomeScreen() {
             </Text>
 
             <Text style={styles.statLabel}>
-              Piggies
+              {text.homePiggiesCount}
             </Text>
           </View>
 
@@ -237,7 +253,7 @@ export default function HomeScreen() {
             </Text>
 
             <Text style={styles.statLabel}>
-              Herds
+              {herdsCountLabel}
             </Text>
           </View>
         </View>
@@ -246,40 +262,40 @@ export default function HomeScreen() {
   )}
 </View>
 
-      <Text style={styles.sectionTitle}>Quick actions</Text>
+      <Text style={styles.sectionTitle}>{text.homeQuickActions}</Text>
 
       <View style={styles.actionsContainer}>
         <QuickAction
-          title="Today's Feeding"
-          subtitle="Add food and check today's nutrition"
+          title={text.navFeeding}
+          subtitle={text.homeFeedingSubtitle}
           icon="nutrition-outline"
           onPress={() => router.push('/feeding')}
         />
 
         <QuickAction
-          title="Your Piggies"
-          subtitle="Open profiles and health history"
+          title={text.navPiggies}
+          subtitle={text.homePiggiesSubtitle}
           icon="paw-outline"
           onPress={() => router.push('/piggies')}
         />
 
         <QuickAction
-          title="Your Herds"
-          subtitle="Manage your herds and piggies"
+          title={text.navHerds}
+          subtitle={text.homeHerdsSubtitle}
           icon="home-outline"
           onPress={() => router.push('/herds')}
         />
 
         <QuickAction
-          title="Statistics"
-          subtitle="Review the last 7 days"
+          title={text.navStatistics}
+          subtitle={text.homeStatisticsSubtitle}
           icon="stats-chart-outline"
           onPress={() => router.push('/statistics')}
         />
 
         <QuickAction
-          title="Settings"
-          subtitle="Manage your account"
+          title={text.navSettings}
+          subtitle={text.homeSettingsSubtitle}
           icon="settings-outline"
           onPress={() => router.push('/settings')}
         />
@@ -296,7 +312,7 @@ export default function HomeScreen() {
 
         <View style={styles.tipContent}>
           <Text style={styles.tipTitle}>
-            Today&apos;s Tip #{randomTipIndex + 1}
+            {text.todayTip} #{randomTipIndex + 1}
           </Text>
 
           <Text style={styles.tipText}>

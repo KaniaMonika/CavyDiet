@@ -12,10 +12,17 @@ import { colors } from '../constants/styles';
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { MealSummary } from '../types/meal';
+import {
+  localizeFoodName,
+  translations,
+} from '../constants/translations';
+import type { AppLanguage } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 const screenWidth = Dimensions.get('window').width;
 const cardWidth = screenWidth - 36;
 const horizontalMargin = 24;
+type AppTranslations = (typeof translations)[keyof typeof translations];
 
 
 type RecommendedFood = {
@@ -40,35 +47,52 @@ interface RecommendationsCardProps {
 
 function getEmptyRecommendationsMessage(
   summary: MealSummary | null,
-  emptyMessage?: string
+  emptyMessage: string | undefined,
+  text: AppTranslations,
+  language: AppLanguage
 ) {
   if (summary?.hasHighOxalates) {
-    return 'Reduce or remove the food marked high in oxalates. Adding more food cannot clear this warning.';
+    return text.recommendationHighOxalates;
   }
 
   const exceededTargets: string[] = [];
 
   if (summary && summary.vitaminC > summary.vitaminCGoalMax) {
-    exceededTargets.push('vitamin C');
+    exceededTargets.push(text.recommendationVitaminCTarget);
   }
 
   if (summary && summary.calcium > summary.calciumGoalMax) {
-    exceededTargets.push('calcium');
+    exceededTargets.push(text.recommendationCalciumTarget);
   }
 
   if (exceededTargets.length > 0) {
-    return `${exceededTargets.join(' and ')} already exceeds the target. Reduce or remove an existing portion, then check recommendations again.`;
+    return text.recommendationTargetsExceeded.replace(
+      '{targets}',
+      exceededTargets.join(language === 'pl' ? ' i ' : ' and ')
+    );
   }
 
   if (emptyMessage) {
+    if (emptyMessage.includes('weights first')) {
+      return text.recommendationNeedWeights;
+    }
+
+    if (emptyMessage.includes('not enough suitable low-oxalate foods')) {
+      return text.recommendationNotEnoughFoods;
+    }
+
+    if (emptyMessage.includes('No added mix can improve')) {
+      return text.recommendationNoImprovingMix;
+    }
+
     return emptyMessage;
   }
 
   if (summary && !summary.allGoalsInRange) {
-    return 'No added mix can improve the current balance without pushing another target out of range. Edit or remove an existing portion, then check again.';
+    return text.recommendationNoImprovingMix;
   }
 
-  return 'No recommendations available right now.';
+  return text.recommendationUnavailable;
 }
 
 export default function RecommendationsCard({
@@ -79,6 +103,8 @@ export default function RecommendationsCard({
 }: RecommendationsCardProps) {
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
   const handleScrollEnd = (
   event: NativeSyntheticEvent<NativeScrollEvent>
 ) => {
@@ -91,13 +117,18 @@ export default function RecommendationsCard({
   return (
   <View style={styles.section}>
     <Text style={styles.sectionTitle}>
-      Recommended Foods
+      {text.recommendedFoodsTitle}
     </Text>
 
     {recommendations.length === 0 ? (
       <View style={styles.emptyCard}>
         <Text style={styles.emptyText}>
-          {getEmptyRecommendationsMessage(summary, emptyMessage)}
+          {getEmptyRecommendationsMessage(
+            summary,
+            emptyMessage,
+            text,
+            language
+          )}
         </Text>
       </View>
     ) : (
@@ -116,13 +147,17 @@ export default function RecommendationsCard({
               <View style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.recommendationTitle}>
-                    {item.title}
+                    {item.title === 'Best Match'
+                      ? text.recommendationBestMatch
+                      : item.title === 'Alternative'
+                        ? text.recommendationAlternative
+                        : item.title}
                   </Text>
 
                   {item.allGoalsInRange && (
                     <View style={styles.balanceBadge}>
                       <Text style={styles.balanceBadgeText}>
-                        Balanced
+                        {text.recommendationBalancedBadge}
                       </Text>
                     </View>
                   )}
@@ -141,7 +176,7 @@ export default function RecommendationsCard({
                         style={styles.foodName}
                         numberOfLines={1}
                       >
-                        {food.name}
+                        {localizeFoodName(food.id, food.name, language)}
                       </Text>
 
                       <Text style={styles.foodAmount}>
@@ -153,7 +188,7 @@ export default function RecommendationsCard({
 
                 {!item.allGoalsInRange && (
                   <Text style={styles.recommendationHint}>
-                    This mix improves the current balance, but may not bring every target into range yet.
+                    {text.recommendationHint}
                   </Text>
                 )}
 
@@ -171,7 +206,7 @@ export default function RecommendationsCard({
                   />
 
                   <Text style={styles.buttonText}>
-                    Add this mix
+                    {text.addRecommendationButton}
                   </Text>
                 </Pressable>
               </View>

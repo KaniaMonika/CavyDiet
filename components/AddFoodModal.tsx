@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/styles';
 import AnimatedModal from './AnimatedModal';
+import { translations } from '../constants/translations';
+import { useLanguageStore } from '../store/languageStore';
 
 interface AddFoodModalProps {
   visible: boolean;
@@ -19,9 +21,12 @@ export default function AddFoodModal({
   onClose,
   onSave,
 }: AddFoodModalProps) {
+  const language = useLanguageStore((state) => state.language);
+  const text = translations[language];
+
   return (
     <AnimatedModal visible={visible}>
-      <Text style={styles.title}>Add food</Text>
+      <Text style={styles.title}>{text.addFoodModalTitle}</Text>
 
       <Text style={styles.foodName}>{foodName}</Text>
 
@@ -31,7 +36,7 @@ export default function AddFoodModal({
         style={styles.resetButton}
         onPress={() => onAmountChange(0)}
       >
-        <Text style={styles.resetButtonText}>Reset</Text>
+        <Text style={styles.resetButtonText}>{text.resetAmountButton}</Text>
       </Pressable>
 
       <View style={styles.stepperGrid}>
@@ -62,11 +67,11 @@ export default function AddFoodModal({
 
       <View style={styles.modalActions}>
         <Pressable style={styles.cancelButton} onPress={onClose}>
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Text style={styles.cancelButtonText}>{text.cancelButton}</Text>
         </Pressable>
 
         <Pressable style={styles.saveButton} onPress={onSave}>
-          <Text style={styles.saveButtonText}>Save</Text>
+          <Text style={styles.saveButtonText}>{text.saveButton}</Text>
         </Pressable>
       </View>
     </AnimatedModal>
